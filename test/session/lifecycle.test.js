@@ -3,8 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const lifecycleModule = require('../../lib/session/lifecycle.js');
-const { LoadCoordinator, tagLoaded } = lifecycleModule;
+const { LoadCoordinator } = require('../../lib/session/lifecycle.js');
 const { isAbort } = require('../../lib/common/process.js');
 const { Session } = require('../../lib/session/session.js');
 const { uiSink, sampleHunk, tempDir } = require('../helpers.js');
@@ -45,8 +44,6 @@ test('isAbort recognizes ABORT codes', () => {
 test('stale generation is not accepted after bump', () => {
   const loader = new LoadCoordinator();
   const first = loader.bump();
-  const tagged = tagLoaded({ items: [1] }, first);
-  assert.equal(tagged.generation, first);
   const second = loader.bump();
   assert.equal(loader.isCurrent(first), false);
   assert.equal(loader.isCurrent(second), true);

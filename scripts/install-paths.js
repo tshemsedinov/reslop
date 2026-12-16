@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
@@ -17,6 +18,18 @@ const dest = path.join(destDir, IS_WIN ? 'reslop.cmd' : 'reslop');
 
 const stripMarkedBlock = (text) => text.replace(MARKED_BLOCK, '');
 
+const removeMarkedBlock = (filePath, done) => {
+  if (!fs.existsSync(filePath)) return;
+  try {
+    const text = fs.readFileSync(filePath, 'utf8');
+    if (!text.includes(MARK_BEGIN)) return;
+    fs.writeFileSync(filePath, stripMarkedBlock(text));
+    console.log(`reslop: ${done} ${filePath}`);
+  } catch (error) {
+    console.log(`reslop: skip ${filePath} (${error.message})`);
+  }
+};
+
 module.exports = {
   IS_WIN,
   MARK_BEGIN,
@@ -25,4 +38,5 @@ module.exports = {
   destDir,
   dest,
   stripMarkedBlock,
+  removeMarkedBlock,
 };
