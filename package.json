@@ -56,10 +56,10 @@
     "disable": "node scripts/disable.js"
   },
   "devDependencies": {
-    "eslint": "^10.15.0",
-    "prettier": "^3.10.1",
-    "eslint-config-metarhia": "^10.0.0",
-    "metaskills": "^1.0.6"
+    "eslint": "^10.17.0",
+    "eslint-config-metarhia": "^10.0.1",
+    "metaskills": "^1.0.6",
+    "prettier": "^3.10.3"
   },
   "dependencies": {
     "metautil": "^5.5.2"
