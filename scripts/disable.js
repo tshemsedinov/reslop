@@ -4,8 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const paths = require('./install-paths.js');
-const { MARK_BEGIN, home, dest, stripMarkedBlock } = paths;
+const { home, dest, removeMarkedBlock } = require('./install-paths.js');
 
 try {
   fs.lstatSync(dest);
@@ -29,14 +28,5 @@ for (const file of generated) {
 const profiles = ['.bashrc', '.zshrc', '.profile'];
 
 for (const name of profiles) {
-  const filePath = path.join(home, name);
-  if (!fs.existsSync(filePath)) continue;
-  try {
-    const text = fs.readFileSync(filePath, 'utf8');
-    if (!text.includes(MARK_BEGIN)) continue;
-    fs.writeFileSync(filePath, stripMarkedBlock(text));
-    console.log(`reslop: cleaned ${filePath}`);
-  } catch (error) {
-    console.log(`reslop: skip ${filePath} (${error.message})`);
-  }
+  removeMarkedBlock(path.join(home, name), 'cleaned');
 }

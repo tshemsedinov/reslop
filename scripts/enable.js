@@ -8,7 +8,7 @@ const { spawnSync } = require('node:child_process');
 const { spawnBase } = require('../lib/common/process.js');
 const paths = require('./install-paths.js');
 const { IS_WIN, MARK_BEGIN, MARK_END, home, destDir, dest } = paths;
-const { stripMarkedBlock } = paths;
+const { stripMarkedBlock, removeMarkedBlock } = paths;
 
 const binSrc = path.join(path.resolve(__dirname, '..'), 'bin', 'reslop.js');
 
@@ -22,18 +22,6 @@ const upsertShellConfig = (filePath) => {
   if (text.length && !text.endsWith('\n')) text += '\n';
   fs.writeFileSync(filePath, `${text}\n${shellBlock}`);
   console.log(`reslop: updated ${filePath}`);
-};
-
-const removeMarkedBlock = (filePath) => {
-  if (!fs.existsSync(filePath)) return;
-  try {
-    const text = fs.readFileSync(filePath, 'utf8');
-    if (!text.includes(MARK_BEGIN)) return;
-    fs.writeFileSync(filePath, stripMarkedBlock(text));
-    console.log(`reslop: cleaned old block from ${filePath}`);
-  } catch (error) {
-    console.log(`reslop: skip ${filePath} (${error.message})`);
-  }
 };
 
 const installWrapper = (linkError) => {
@@ -90,7 +78,7 @@ const installShellPath = () => {
       fs.mkdirSync(bashrcd, { recursive: true });
       fs.writeFileSync(dropIn, shellBlock, { mode: 0o644 });
       console.log(`reslop: wrote ${dropIn}`);
-      removeMarkedBlock(path.join(home, '.bashrc'));
+      removeMarkedBlock(path.join(home, '.bashrc'), 'cleaned old block from');
     }
   } catch (error) {
     console.log(`reslop: skip shell drop-in (${error.message})`);
