@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { tempDir } = require('../helpers.js');
+const { tempDir, removeDir } = require('../helpers.js');
 const { buildDocument } = require('../../lib/report/parse.js');
 const report = require('../../lib/report/render.js');
 const { renderDocument, renderReport } = report;
@@ -214,7 +214,7 @@ test(prettyView, async () => {
     const lines = controller.output.trimEnd().split('\n').length;
     assert.equal(controller.logScroll, lines - logViewRows(14) - 2);
   } finally {
-    fs.rmSync(top, { recursive: true, force: true });
+    removeDir(top);
   }
 });
 

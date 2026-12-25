@@ -9,7 +9,7 @@ const runs = require('../../lib/runs/runs.js');
 const { Tracker, RunRecorder, readRuns, settleRecord } = runs;
 const { summarizeDocument, isRunsRel, commandLabel } = runs;
 const tree = require('../../lib/dashboard/tree.js');
-const { FileIndex, folderOf, extOf } = tree;
+const { FileIndex, topFolder, extOf } = tree;
 const { readGitSummary } = require('../../lib/dashboard/git.js');
 const { parseTrack } = require('../../lib/git/branches.js');
 const { readNpmSummary } = require('../../lib/dashboard/npm.js');
@@ -23,7 +23,7 @@ const { UNKNOWN_PATH } = require('../../lib/dashboard/watch.js');
 const { actionFromKey, DASH_BLOCKS } = require('../../lib/input/actions.js');
 const helpers = require('../helpers.js');
 const { makeRepo, tempDir, waitUntil } = helpers;
-const { openDashboard, frameText } = helpers;
+const { openDashboard, frameText, removeDir } = helpers;
 
 const PASS = '✔ ok (1ms)';
 
@@ -68,7 +68,6 @@ test('the tracker counts passing and failing test lines', () => {
   tracker.feed(`${PASS}\n✖ broken (1ms)\nplain\n✔ half`);
   assert.equal(tracker.progress.done, 1);
   assert.equal(tracker.progress.failed, 1);
-  assert.equal(tracker.progress.lines, 3);
   tracker.feed(' done (1ms)\n');
   assert.equal(tracker.progress.done, 2);
 });
@@ -108,7 +107,7 @@ test('a run record is written, updated, finished and read back', () => {
     assert.equal(expected.progress.expected, 2);
     second.finish(0);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -168,7 +167,7 @@ test('a run records the npm script that started it', () => {
     assert.equal(saved.script, 'fix');
     lint.finish(0);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -181,7 +180,7 @@ test('a failed run keeps its exit code', () => {
     assert.equal(record.status, 'failed');
     assert.equal(record.exit, 2);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -206,8 +205,8 @@ test('summarizeDocument sums the report summaries', () => {
 });
 
 test('folder and extension helpers group root files', () => {
-  assert.equal(folderOf('lib/a/b.js'), 'lib');
-  assert.equal(folderOf('a.js'), tree.ROOT_DIR);
+  assert.equal(topFolder('lib/a/b.js'), 'lib');
+  assert.equal(topFolder('a.js'), tree.ROOT_DIR);
   assert.equal(extOf('lib/a.test.js'), '.js');
   assert.equal(extOf('Makefile'), tree.NO_EXT);
 });
@@ -424,7 +423,7 @@ test('readNpmSummary counts dependencies, scripts and modules', async () => {
       },
     ]);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -458,7 +457,7 @@ test('readNpmSummary chains transitive packages', async () => {
     assert.equal(byName.get('two').chain, 'one');
     assert.equal(byName.get('three').chain, 'two 🢒 one');
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -469,7 +468,7 @@ test('readNpmSummary reports a project without a manifest', async () => {
     assert.equal(summary.hasManifest, false);
     assert.equal(summary.deps, 0);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 

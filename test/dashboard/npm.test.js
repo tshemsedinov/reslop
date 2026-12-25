@@ -9,6 +9,7 @@ const reports = require('../../lib/dashboard/npm.js');
 const { remembered, reportCounts, forgetReports } = reports;
 const helpersModule = require('../helpers.js');
 const { makeRepo, tempDir, removeTree, openRepoSession } = helpersModule;
+const { removeDir } = helpersModule;
 
 // What npm would answer: the number of problems asked for, counted
 const counter = (sizes = { audit: 2, outdated: 3 }) => {
@@ -148,6 +149,6 @@ test('the reports of npm are kept for each worktree', async () => {
     assert.equal(lifecycle.cachedExtras, null);
   } finally {
     repo.cleanup();
-    fs.rmSync(other, { recursive: true, force: true });
+    removeDir(other);
   }
 });

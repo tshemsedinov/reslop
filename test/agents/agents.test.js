@@ -14,7 +14,7 @@ const { modelChange, effortChange, fastChange, modeChange } = agents;
 const { captionFromPlan } = require('../../lib/session/plans.js');
 const { Session } = require('../../lib/session/session.js');
 const helpers = require('../helpers.js');
-const { uiSink, tempDir, waitUntil, removeTree } = helpers;
+const { uiSink, tempDir, waitUntil, removeTree, removeDir } = helpers;
 const AgentJobs = require('../../lib/session/agent-jobs.js');
 const { AgentJob } = AgentJobs;
 const agentsHelpers = require('../agents-helpers.js');
@@ -30,7 +30,7 @@ test('findBin returns the first executable on PATH', () => {
     const added = makeBin(dir, 'missing');
     assert.equal(findBin('missing', env), added);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -70,7 +70,7 @@ test('detectAgents finds the acp command of every agent', () => {
     ]);
     assert.equal(list[0].catalog, null);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -87,7 +87,7 @@ test('the official Antigravity server uses its registry command', () => {
     const launch = buildLaunch(row, emptyChoice(), '/r.md', dir);
     assert.deepEqual(launch.env, { ANTIGRAVITY_HARNESS_PATH: harness });
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -136,7 +136,7 @@ test('detectAgents falls back to the next command of an agent', () => {
     assert.equal(kilo.bin, '');
     assert.equal(kilo.hint, 'npm i -g @kilocode/cli');
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -156,7 +156,7 @@ test('the cli of an agent alone does not make it runnable', () => {
     assert.equal(pi.hint, 'npm i -g pi-acp');
     assert.deepEqual(buildInstall(pi).args, ['install', '--global', 'pi-acp']);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -178,7 +178,7 @@ test('an adapter runs only when the cli of its agent is installed', () => {
     assert.equal(ready.bin, bins['pi-acp']);
     assert.deepEqual(ready.packages, []);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -189,7 +189,7 @@ test('a command is found by the name it has on disk on Windows', () => {
     assert.equal(findBin('KIRO-CLI', env, 'win32'), bins['kiro-cli.exe']);
     assert.equal(findBin('kiro-cli', env, 'linux'), '');
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -200,7 +200,7 @@ test('a Windows shim wins over the extensionless file', () => {
     const found = findBin('claude-agent-acp', env, 'win32');
     assert.equal(found, bins['claude-agent-acp.cmd']);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -216,7 +216,7 @@ test('a command added within one tick of the directory time is found', () => {
     keepTime();
     assert.equal(findBin('second', env), second);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -244,7 +244,7 @@ test('Kiro installs with its script and is found in ~/.local/bin', () => {
     assert.equal(list.find((row) => row.id === 'kiro').bin, bin);
     assert.equal(list.find((row) => row.id === 'claude').bin, '');
   } finally {
-    fs.rmSync(home, { recursive: true, force: true });
+    removeDir(home);
   }
 });
 
@@ -338,7 +338,7 @@ test('a codex run may write to the git directory of its repository', () => {
     const claude = buildLaunch(rowOf(specOf('claude')), {}, plan, repo);
     assert.deepEqual(claude.env, {});
   } finally {
-    fs.rmSync(scratch, { recursive: true, force: true });
+    removeDir(scratch);
   }
 });
 

@@ -10,6 +10,7 @@ const { version } = require('../package.json');
 const { createGitRepo } = require('../lib/git/git.js');
 const helpers = require('./helpers.js');
 const { makeRepo, sampleHunk, fakeProc, tempDir, removeTree } = helpers;
+const { removeDir } = helpers;
 
 const PR_URL = 'https://github.com/acme/app/pull/123';
 const MR_URL = 'https://gitlab.com/acme/app/-/merge_requests/123';
@@ -184,7 +185,7 @@ test('AC11 not a git directory exits 1', async () => {
     assert.equal(code, 1);
     assert.match(proc.stderrText(), /not a git repository/);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -213,7 +214,7 @@ test('an empty .git directory does not identify a repository', async () => {
     assert.match(proc.stderrText(), /not a git repository/);
     assert.doesNotMatch(proc.stderrText(), /unknown option/);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -241,7 +242,7 @@ test('-v prints the version and exits', async () => {
     assert.equal(proc.stdoutText(), `${version}\n`);
     assert.equal(proc.stderrText(), '');
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -369,7 +370,7 @@ test('review is not a subcommand before a GitHub PR URL', async () => {
     assert.equal(code, 1);
     assert.match(proc.stderrText(), /not a git repository/);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -390,7 +391,7 @@ test('GitHub issue URL with notes opens the tasks screen', async () => {
     assert.equal(session.change.source, 'issue');
     assert.match(session.notes.tasks[0].text, /Add import/);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 

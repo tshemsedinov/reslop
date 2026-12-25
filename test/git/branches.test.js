@@ -17,6 +17,7 @@ const { runProc } = require('../../lib/common/process.js');
 const { Session } = require('../../lib/session/session.js');
 const helpers = require('../helpers.js');
 const { makeRepo, sink, configureRepo, tempDir, sessionFor } = helpers;
+const { removeDir } = helpers;
 
 const OLD_DATE = '2001-01-01T00:00:00Z';
 
@@ -50,7 +51,7 @@ const makeBare = () => {
     const message = result.stderr || result.stdout || 'git init failed';
     throw new Error(message.trim());
   }
-  const cleanup = () => fs.rmSync(dir, { recursive: true, force: true });
+  const cleanup = () => removeDir(dir);
   return { dir, cleanup };
 };
 
@@ -1043,7 +1044,7 @@ test('pushChanges sets upstream then push and pull update', async () => {
   } finally {
     repo.cleanup();
     bare.cleanup();
-    if (cloneDir) fs.rmSync(cloneDir, { recursive: true, force: true });
+    if (cloneDir) removeDir(cloneDir);
   }
 });
 

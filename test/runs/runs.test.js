@@ -9,7 +9,7 @@ const npm = require('../../lib/runs/process.js');
 const { startNpm, commandEnv } = npm;
 const { npmOpts } = require('../../lib/common/process.js');
 const { stripAnsi } = require('../../lib/term/ansi.js');
-const { tempDir } = require('../helpers.js');
+const { tempDir, removeDir } = require('../helpers.js');
 const scriptsModule = require('../../lib/runs/scripts.js');
 const { listCommands, saveScript, removeScripts } = scriptsModule;
 const { reorderScript } = scriptsModule;
@@ -365,7 +365,7 @@ test('startNpm drops output after the command is stopped', async () => {
     assert.equal(outcome.result.text, outcome.frozen);
   } finally {
     if (handle) handle.kill();
-    fs.rmSync(root, { recursive: true, force: true });
+    removeDir(root);
   }
 });
 

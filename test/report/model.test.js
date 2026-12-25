@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const { tempDir } = require('../helpers.js');
+const { tempDir, removeDir } = require('../helpers.js');
 const { buildDocument } = require('../../lib/report/parse.js');
 const report = require('../../lib/report/render.js');
 const { renderDocument, renderReport } = report;
@@ -128,7 +128,7 @@ for (const reporter of ['tap', 'spec']) {
       controller.toggleVerbose();
       assert.equal(controller.output, output);
     } finally {
-      fs.rmSync(top, { recursive: true, force: true });
+      removeDir(top);
     }
   });
 }

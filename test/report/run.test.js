@@ -14,7 +14,7 @@ const { run } = require('../../lib/cli.js');
 const { collect } = require('../../lib/report/run.js');
 const { winCommand } = require('../../lib/common/process.js');
 const { readRuns } = require('../../lib/runs/runs.js');
-const { tempDir, fakeProc } = require('../helpers.js');
+const { tempDir, fakeProc, removeDir } = require('../helpers.js');
 const model = require('../../lib/report/model.js');
 const { problem, groupReport } = model;
 
@@ -528,7 +528,7 @@ test('a pipe prints markdown and writes a log', async () => {
     assert.match(raw, /✔ hidden/);
     assert.match(raw, /ℹ tests 1/);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -552,7 +552,7 @@ test('a terminal prints markdown by default', async () => {
     assert.match(text, /passed: 1/);
     assert.ok(!text.includes('\x1b['));
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -592,7 +592,7 @@ test('RESLOP_OUTPUT selects raw and rejects unknown', async () => {
     assert.match(bad.stderrText(), /unknown RESLOP_OUTPUT xml/);
     assert.equal(bad.stdoutText(), '');
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -626,7 +626,7 @@ test('raw mode records test counts and passes the output through', async () => {
     assert.equal(record.result.passed, 1);
     assert.equal(record.result.failed, 0);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -665,7 +665,7 @@ test('capture mode and child status pass through', async () => {
     assert.equal(await run(missing), 1);
     assert.match(missing.stderrText(), /missing command/);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -689,7 +689,7 @@ test('a captured run leaves a finished run record', async () => {
     assert.equal(record.progress.done, 2);
     assert.equal(record.result.passed, 2);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -704,7 +704,7 @@ test('a failing command leaves a failed run record', async () => {
     assert.equal(record.status, 'failed');
     assert.equal(record.exit, 3);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -718,7 +718,7 @@ test('nested captured commands do not add run records', async () => {
     assert.equal(await run(proc), 0);
     assert.deepEqual(readRuns(dir), []);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 

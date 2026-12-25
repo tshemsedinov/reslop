@@ -111,6 +111,8 @@ const gitIn = (cwd, args, input) => {
   return result.stdout;
 };
 
+const removeDir = (dir) => fs.rmSync(dir, RM_OPTIONS);
+
 const makeRepo = () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reslop-'));
   seedRepo(dir);
@@ -122,7 +124,7 @@ const makeRepo = () => {
   };
   const read = (rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
   const exists = (rel) => fs.existsSync(path.join(dir, rel));
-  const cleanup = () => fs.rmSync(dir, RM_OPTIONS);
+  const cleanup = () => removeDir(dir);
   return { dir, git, write, read, exists, cleanup };
 };
 
@@ -328,6 +330,7 @@ module.exports = {
   openRepoSession,
   stopSession,
   jsonResponse,
+  removeDir,
   removeTree,
   reviewView,
   sessionFor,

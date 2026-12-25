@@ -156,7 +156,7 @@ test('load applies imported GitHub notes on a new review', async () => {
         done: false,
       },
     ],
-    todos: [
+    tasks: [
       {
         file: 'pull request',
         text: '@bob review at github: add tests',
@@ -199,7 +199,7 @@ test('load skips imported GitHub notes when resuming a review', async () => {
   const item = sampleItem('lib/parser.js', 'pr');
   const imported = {
     blockTasks: [],
-    todos: [{ file: 'pull request', text: 'from github', done: false }],
+    tasks: [{ file: 'pull request', text: 'from github', done: false }],
   };
   const { session } = await openSession([item], {
     cwd,
