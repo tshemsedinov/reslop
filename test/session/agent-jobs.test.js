@@ -13,7 +13,7 @@ const { press, click, tempDir, removeTree } = require('../helpers.js');
 const ansi = require('../../lib/term/ansi.js');
 const { stripAnsi, THEME, bg } = ansi;
 const agentJobs = require('../../lib/session/agent-jobs.js');
-const { AgentJob, saveRunFiles, RUN_KEEP } = agentJobs;
+const { AgentJob, saveRunFiles, elapsedLabel, RUN_KEEP } = agentJobs;
 const agentsHelpers = require('../agents-helpers.js');
 const { fakePath, labelRow, STATES, listed, rowOf, specOf } = agentsHelpers;
 const { openUi, openAgents, showAgents, typeInto } = agentsHelpers;
@@ -615,6 +615,68 @@ test('reopening the agents screen restores both selections', async (t) => {
   assert.equal(ui.agents.viewing, false);
 });
 
+test('an agent at work saves its own files and no other run', async (t) => {
+  const { env, ui, repo } = await openAgents(t, 'claude-agent-acp');
+  await showAgents(ui, env);
+  const folder = path.join(repo.dir, '.log');
+  fs.mkdirSync(folder, { recursive: true });
+  const stem = '2026-01-02-agent-00';
+  const oldJson = path.join(folder, `${stem}.json`);
+  const oldLog = path.join(folder, `${stem}.log`);
+  const cut = { id: 1, cliId: 'claude', action: 'run', running: true };
+  const names = { log: `${stem}.log`, raw: `${stem}.raw` };
+  const record = { ...cut, ...names, startedAt: 1000 };
+  fs.writeFileSync(oldJson, JSON.stringify(record));
+  fs.writeFileSync(oldLog, 'what it wrote\n');
+  ui.agents.loadRuns();
+  let stream = null;
+  let session = '';
+  ui.agents.spawn = (cwd, launch, onData) => {
+    stream = onData;
+    return { kill() {}, stats: () => ({ session }) };
+  };
+  ui.agents.start();
+  const stopped = JSON.parse(fs.readFileSync(oldJson, 'utf8'));
+  assert.equal(stopped.running, undefined);
+  assert.equal(stopped.stopped, true);
+  assert.equal(fs.readFileSync(oldLog, 'utf8'), 'what it wrote\n');
+  const job = ui.agents.jobs.at(-1);
+  const live = path.join(folder, job.logName);
+  fs.writeFileSync(oldJson, 'mark');
+  stream('first words\n');
+  assert.match(fs.readFileSync(live, 'utf8'), /first words/);
+  assert.equal(fs.readFileSync(oldJson, 'utf8'), 'mark');
+  // The session is listed as soon as it opens
+  session = 'fresh-session';
+  job.loggedAt = 0;
+  stream('first words\nmore\n');
+  const list = path.join(repo.dir, '.plan', '.sessions');
+  const sessions = JSON.parse(fs.readFileSync(list, 'utf8'));
+  assert.equal(sessions['fresh-session'].cli, 'claude');
+  assert.match(fs.readFileSync(live, 'utf8'), /more/);
+});
+
+test('an agent of another worktree goes on saving there', async (t) => {
+  const { env, ui, repo } = await openAgents(t, 'claude-agent-acp');
+  await showAgents(ui, env);
+  let stream = null;
+  ui.agents.spawn = (cwd, launch, onData) => {
+    stream = onData;
+    return { kill() {} };
+  };
+  ui.agents.start();
+  const job = ui.agents.jobs.at(-1);
+  const other = tempDir();
+  t.after(() => removeTree(other));
+  ui.top = other;
+  ui.agents.syncRuns();
+  assert.ok(!ui.agents.jobs.includes(job));
+  stream('from the other side\n');
+  const file = path.join(repo.dir, '.log', job.logName);
+  assert.match(fs.readFileSync(file, 'utf8'), /from the other side/);
+  assert.equal(fs.existsSync(path.join(other, '.log')), false);
+});
+
 test('legacy .reslop runs move into .log', async (t) => {
   const { env, ui, repo } = await openAgents(t, 'claude-agent-acp');
   ui.agents.listModels = listed;
@@ -641,7 +703,7 @@ test('legacy .reslop runs move into .log', async (t) => {
   ui.agents.loadRuns();
   assert.equal(ui.agents.jobs.length, 1);
   assert.equal(ui.agents.jobs[0].status, 'exit 0');
-  assert.equal(ui.agents.jobs[0].elapsed(), '0:03');
+  assert.equal(elapsedLabel(ui.agents.jobs[0]), '0:03');
   const folder = path.join(repo.dir, '.log');
   const jsonName = fs
     .readdirSync(folder)

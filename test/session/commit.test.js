@@ -1185,6 +1185,14 @@ test('commits pane delete asks to delete the selected commit', async () => {
   await session.ops.idle();
   assert.equal(session.mode, 'confirmDrop');
   assert.equal(session.view().dropName, 'aaa1111');
+  press(session, 'n');
+  assert.equal(session.mode, 'review');
+  assert.equal(session.dropName, '');
+  session.confirmDrop();
+  await session.ops.idle();
+  assert.equal(repo.commitDrops.length, 0);
+  session.dispatch('drop');
+  assert.equal(session.mode, 'confirmDrop');
   session.pushInput('n');
   await session.ops.idle();
   assert.equal(session.mode, 'review');

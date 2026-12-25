@@ -615,6 +615,25 @@ test('the text goes before the plan, no text sends the plan alone', () => {
   assert.equal(buildLaunch(row, picked, '', '/repo').error, 'no plan');
 });
 
+test('an open plan combo keeps the plans it read when it opened', async (t) => {
+  const { env, ui, repo } = await openAgents(t, 'claude-agent-acp');
+  await showAgents(ui, env);
+  const folder = path.join(repo.dir, '.plan');
+  fs.mkdirSync(folder, { recursive: true });
+  const write = (name) =>
+    fs.writeFileSync(path.join(folder, name), '# plan\n\n## Tasks\n');
+  write('first.md');
+  const offers = (name) =>
+    ui.agents.menuItems().some((item) => item.includes(name));
+  press(ui, 'p');
+  assert.ok(offers('first.md'));
+  write('second.md');
+  ui.draw();
+  assert.ok(!offers('second.md'));
+  press(ui, 'escape', 'p');
+  assert.ok(offers('second.md'));
+});
+
 test('none in the plan combo runs the agent without a plan file', async (t) => {
   const { env, ui } = await openAgents(t, 'claude-agent-acp');
   await showAgents(ui, env);

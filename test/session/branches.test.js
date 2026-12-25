@@ -1184,6 +1184,7 @@ test('branch list delete asks to delete the selected branch', async () => {
   await session.ops.idle();
   assert.equal(session.mode, 'confirmDrop');
   assert.equal(session.dropName, 'feat');
+  assert.equal(session.view().dropName, 'feat');
   session.pushInput('n');
   await session.ops.idle();
   assert.equal(session.mode, 'review');
