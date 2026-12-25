@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const select = require('../../lib/term/select.js');
 const { osc52 } = select;
 const ansiModule = require('../../lib/term/ansi.js');
-const { ESC, stripAnsi, paint, THEME, fg, bg, seq } = ansiModule;
+const { ESC, stripAnsi, paint, THEME, fg, bg, seq, hyperlink } = ansiModule;
 
 test('extractText copies a same-row range', () => {
   const rows = ['abcdef', 'ghijkl'];
@@ -48,6 +48,13 @@ test('overlayRange highlights across color resets', () => {
   assert.ok(out.includes(fg(THEME.delLineBg)));
   assert.ok(out.includes(bg(THEME.delLineFg)));
   assert.ok(!out.includes(`${ESC}[7m`));
+});
+
+test('overlayRange keeps the text of a link and drops its address', () => {
+  const row = `see ${hyperlink('https://example.com/a', 'LINK')} end`;
+  const out = select.overlayRange(row, 2, 6);
+  assert.equal(stripAnsi(out), 'see LINK end');
+  assert.ok(!out.includes('example.com'));
 });
 
 test('extractText reads overlay rows', () => {

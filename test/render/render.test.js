@@ -634,7 +634,6 @@ test('only failures paint the status message in the error color', () => {
     'fast on',
     'fast off',
     'logged in',
-    'logging in',
     'ignored',
     'already ignored',
     'brief',

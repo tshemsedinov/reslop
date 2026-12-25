@@ -7,8 +7,7 @@ const ansi = require('../../lib/term/ansi.js');
 const { visibleWidth, bg, fg, stripAnsi } = ansi;
 const render = require('../../lib/render/render.js');
 const icons = require('../../lib/render/icons.js');
-const { FOLDER, entryIcon } = icons;
-const { fileMark, extMark, badgeColors } = icons;
+const { FOLDER, fileMark, extMark, entryMark, badgeColors } = icons;
 
 const NAMES = [
   'a.js',
@@ -51,7 +50,7 @@ test('file and folder icons take two columns', () => {
   assert.equal(extIcon('(none)'), fileIcon('notes'));
   assert.equal(visibleWidth(extIcon('.yml')), 2);
   assert.equal(visibleWidth(extIcon('.java')), 2);
-  assert.equal(entryIcon({ kind: 'tasks', path: 'TODOs' }), '📋');
+  assert.equal(entryMark({ kind: 'tasks', path: 'TODOs' }).text, '📋');
 });
 
 test('a language shares one tone and every tone has its colors', () => {

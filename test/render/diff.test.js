@@ -12,6 +12,9 @@ const ansi = require('../../lib/term/ansi.js');
 const { THEME, CODE_FG, fg, bg, stripAnsi, BOLD } = ansi;
 const { visibleWidth } = ansi;
 
+const paintLine = (line, color, origin, lang) =>
+  render.paintDiffLine(line, 40, { color, origin, lang });
+
 test('AC2 muted line color differs from strong char color', () => {
   assert.notDeepEqual(THEME.delLineBg, THEME.delCharBg);
   assert.notDeepEqual(THEME.addLineBg, THEME.addCharBg);
@@ -22,8 +25,8 @@ test('AC2 muted line color differs from strong char color', () => {
     { type: 'add', text: 'hello World', noNl: false, blockId: 0 },
   ]);
   const lines = displayLines(hunk, 0);
-  const del = render.paintDiffLine(lines[0], 40, true, 'unstaged', 'txt');
-  const add = render.paintDiffLine(lines[1], 40, true, 'unstaged', 'txt');
+  const del = paintLine(lines[0], true, 'unstaged', 'txt');
+  const add = paintLine(lines[1], true, 'unstaged', 'txt');
   assert.ok(del.includes(bg(THEME.delLineBg)));
   assert.ok(del.includes(bg(THEME.delCharBg)));
   assert.ok(add.includes(bg(THEME.addLineBg)));
@@ -231,15 +234,9 @@ test('AC30 diff lines keep a two-column left gutter', () => {
     ],
   };
   const lines = displayLines(hunk, 0);
-  const context = stripAnsi(
-    render.paintDiffLine(lines[0], 40, false, 'unstaged', 'txt'),
-  );
-  const del = stripAnsi(
-    render.paintDiffLine(lines[1], 40, false, 'unstaged', 'txt'),
-  );
-  const add = stripAnsi(
-    render.paintDiffLine(lines[2], 40, false, 'unstaged', 'txt'),
-  );
+  const context = stripAnsi(paintLine(lines[0], false, 'unstaged', 'txt'));
+  const del = stripAnsi(paintLine(lines[1], false, 'unstaged', 'txt'));
+  const add = stripAnsi(paintLine(lines[2], false, 'unstaged', 'txt'));
   assert.equal(context.startsWith('  hold'), true);
   assert.equal(del.startsWith('- hello world'), true);
   assert.equal(add.startsWith('+ hello World'), true);
@@ -271,8 +268,8 @@ test('AC23 staged lines are grey with plus and minus marks', () => {
     { type: 'add', text: 'hello World', noNl: false, blockId: 0 },
   ]);
   const lines = displayLines(hunk, 0);
-  const del = render.paintDiffLine(lines[0], 40, true, 'staged', 'txt');
-  const add = render.paintDiffLine(lines[1], 40, true, 'staged', 'txt');
+  const del = paintLine(lines[0], true, 'staged', 'txt');
+  const add = paintLine(lines[1], true, 'staged', 'txt');
   assert.equal(stripAnsi(del).startsWith('-'), true);
   assert.equal(stripAnsi(add).startsWith('+'), true);
   assert.ok(del.includes(bg(THEME.stagedDelLineBg)));
@@ -608,7 +605,7 @@ test('a diff shows control sequences as text, wrapped or not', () => {
 
 test('a tab in a diff is painted as the spaces it takes', () => {
   const line = { type: 'add', text: '\tone\ttwo', noNl: false, blockId: 0 };
-  const row = render.paintDiffLine(line, 40, true, 'unstaged', 'go');
+  const row = paintLine(line, true, 'unstaged', 'go');
   assert.ok(!row.includes('\t'));
   assert.ok(stripAnsi(row).includes(`${' '.repeat(8)}one     two`));
   assert.equal(visibleWidth(row), 40);
