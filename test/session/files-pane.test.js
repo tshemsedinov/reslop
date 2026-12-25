@@ -1023,6 +1023,29 @@ test('reload picks up disk changes and keeps the current hunk', async () => {
   assert.equal(session.notes.blockTask('b.js:1').text, 'keep me');
 });
 
+test('a drop that fails hides only the blocks it dropped', async () => {
+  const lazy = (name) => ({ ...sampleItem(name), reload: true });
+  const items = [lazy('a.js'), lazy('b.js')];
+  const { session, repo } = await openSession(items);
+  const { revert } = repo;
+  repo.revert = (top, item) => {
+    if (item.file.newPath === 'b.js') throw new Error('locked');
+    revert(top, item);
+  };
+  const hidden = [];
+  session.collection.dismiss = (item) => hidden.push(item.file.newPath);
+  session.nav.index = 1;
+  session.dispatch('revert');
+  await session.ops.idle();
+  assert.equal(session.status, 'locked');
+  assert.deepEqual(hidden, []);
+  assert.equal(session.items.length, 2);
+  session.nav.selectAll(session.items, () => true);
+  session.dispatch('revert');
+  await session.ops.idle();
+  assert.deepEqual(hidden, ['a.js']);
+});
+
 test('reload brings back dismissed hunks', async () => {
   const a = sampleItem('a.js');
   const b = sampleItem('b.js');

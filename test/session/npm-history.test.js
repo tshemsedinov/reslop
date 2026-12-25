@@ -13,12 +13,63 @@ const { logViewRows } = require('../../lib/render/log.js');
 const { dateStamp } = require('../../lib/common/utilities.js');
 const sessionHelpers = require('../session-helpers.js');
 const { sampleItem, openSession, shiftClick, frameBody } = sessionHelpers;
+const { noteTests } = require('../../lib/session/npm-history.js');
+
+const TEST_OUTPUT = [
+  'TAP version 13',
+  '\x1b[32mok 1 - parses\x1b[0m',
+  'not ok 2 - \x1b[1mok 9 in a title\x1b[0m',
+  '\x1b[38;2;1;2;3m✔ reads a file\x1b[0m (1.2ms)\r',
+  '  ✖ writes a file',
+  'plain text, not a test',
+  '\x1b]8;;file:///a.js\x07ok 3 - linked\x1b]8;;\x07',
+  '',
+].join('\n');
 
 const daysAgoStamp = (ago) => {
   const date = new Date();
   date.setDate(date.getDate() - ago);
   return dateStamp(date);
 };
+
+test('tests are counted once wherever the output is cut', () => {
+  for (let cut = 0; cut <= TEST_OUTPUT.length; cut++) {
+    const run = { name: 'test' };
+    noteTests(run, [], TEST_OUTPUT.slice(0, cut));
+    noteTests(run, [], TEST_OUTPUT);
+    noteTests(run, [], TEST_OUTPUT);
+    assert.deepEqual(
+      run.progress,
+      { done: 3, failed: 2, expected: 0 },
+      `cut at ${cut}`,
+    );
+  }
+});
+
+test('tests are counted as the output grows by one character', () => {
+  const run = { name: 'test' };
+  const done = [];
+  for (let end = 1; end <= TEST_OUTPUT.length; end++) {
+    noteTests(run, [], TEST_OUTPUT.slice(0, end));
+    const count = run.progress ? run.progress.done : 0;
+    if (done.at(-1) !== count) done.push(count);
+  }
+  assert.deepEqual(done, [0, 1, 2, 3]);
+  assert.equal(run.progress.failed, 2);
+});
+
+test('output that starts anew is counted from its start', () => {
+  const run = { name: 'test' };
+  noteTests(run, [], TEST_OUTPUT);
+  noteTests(run, [], 'ok 1 - again\n');
+  assert.deepEqual(run.progress, { done: 1, failed: 0, expected: 0 });
+});
+
+test('output without tests shows no progress', () => {
+  const run = { name: 'build' };
+  noteTests(run, [], 'compiled\n');
+  assert.equal(run.progress, undefined);
+});
 
 test('the run screen follows an outside reslop t', async () => {
   const { session, cwd } = await openSession([sampleItem('a.js')], {
@@ -217,6 +268,10 @@ test('a finished outside run drops the running line', async () => {
   let text = frameBody(session).join('\n');
   assert.match(text, /exit: 0/);
   assert.match(text, /running/);
+  // The records were just read, and are not read again on every tick
+  session.tickProgress();
+  assert.equal(session.view().npmRunning, true);
+  session.npm.recordedAt = 0;
   session.tickProgress();
   assert.equal(session.view().npmRunning, false);
   assert.equal(session.npm.sessionRows()[0].live, false);
@@ -485,7 +540,7 @@ test('npm output animates progress until the command exits', async () => {
   assert.equal(session.view().npmView, false);
   press(session, 'right', 'enter');
   assert.equal(session.view().npmRunning, true);
-  assert.equal(session.progress.size(), 1);
+  assert.equal(session.progress.active.size, 1);
   let body = frameBody(session);
   const hello = body.findIndex((row) => row.includes('hello'));
   assert.match(body[hello + 1], /^ {2}running {2}·•●•·/);
@@ -495,7 +550,7 @@ test('npm output animates progress until the command exits', async () => {
   finish();
   body = frameBody(session);
   assert.equal(session.view().npmRunning, false);
-  assert.equal(session.progress.size(), 0);
+  assert.equal(session.progress.active.size, 0);
   const text = body.join('\n');
   assert.match(text, /hello/);
   assert.match(text, /exit 0/);

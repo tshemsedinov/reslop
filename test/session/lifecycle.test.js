@@ -265,7 +265,7 @@ test('reset ignores extras from a previous load', async () => {
   await pending;
   assert.equal(session.items.length, 1);
   assert.equal(session.items[0].file.newPath, 'new.js');
-  assert.equal(session.progress.size(), 1);
+  assert.equal(session.progress.active.size, 1);
   assert.equal(session.busy, '');
 });
 

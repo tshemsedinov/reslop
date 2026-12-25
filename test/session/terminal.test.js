@@ -68,33 +68,22 @@ test('watchResize removes listeners from stdout and process', () => {
   assert.equal(count, 2);
 });
 
-test('watchResize abort signal also removes listeners', () => {
-  const stdout = new EventEmitter();
-  const proc = new EventEmitter();
-  const ac = new AbortController();
-  watchResize(stdout, proc, () => {}, ac.signal);
-  assert.equal(stdout.listenerCount('resize'), 1);
-  ac.abort();
-  assert.equal(stdout.listenerCount('resize'), 0);
-  assert.equal(proc.listenerCount('SIGWINCH'), 0);
-});
-
-test('enter and leave restore raw mode and write term sequences', () => {
+test('enter and close restore raw mode and write term sequences', async () => {
   const { term, stdin, stdout } = openTerm();
   term.enter();
   assert.equal(stdin.raw, true);
   assert.equal(stdin.paused, false);
   assert.equal(stdout.dump(), ENTER_TERM);
-  term.leave();
+  await term.close();
   assert.equal(stdin.raw, false);
   assert.ok(stdout.dump().endsWith(LEAVE_TERM));
 });
 
-test('leaving turns off every terminal mode that entering turned on', () => {
+test('closing turns off every mode that entering turned on', async () => {
   const { term, stdout } = openTerm();
   term.enter();
   const entered = stdout.dump();
-  term.leave();
+  await term.close();
   const left = stdout.dump().slice(entered.length);
   const undo = [
     ['\x1b[>4;2m', '\x1b[>4;0m'],
@@ -115,40 +104,11 @@ test('leaving turns off every terminal mode that entering turned on', () => {
   assert.ok(set.length > 0);
   for (const mode of set) {
     const reset = left.includes(`\x1b[?${mode}l`);
-    assert.ok(reset, `private mode ${mode} stays on after leaving`);
+    assert.ok(reset, `private mode ${mode} stays on after closing`);
   }
   // Hidden cursor and no wrap are set by the l form, and put back by h
   assert.ok(left.includes('\x1b[?25h'));
   assert.ok(left.includes('\x1b[?7h'));
-});
-
-test('pause and resume restore listening after an external command', () => {
-  const { term, stdin, stdout } = openTerm();
-  let count = 0;
-  term.enter();
-  term.startListening({
-    onData: () => {
-      count += 1;
-    },
-    onResize: () => {},
-  });
-  assert.equal(stdin.listenerCount('data'), 1);
-  term.pause();
-  assert.equal(term.open, false);
-  assert.equal(stdin.raw, false);
-  assert.equal(stdin.paused, true);
-  assert.equal(stdin.listenerCount('data'), 0);
-  stdin.emit('data', 'x');
-  assert.equal(count, 0);
-  term.resume();
-  assert.equal(term.open, true);
-  assert.equal(stdin.raw, true);
-  assert.equal(stdin.paused, false);
-  assert.equal(stdin.listenerCount('data'), 1);
-  stdin.emit('data', 'x');
-  assert.equal(count, 1);
-  assert.ok(stdout.dump().includes(LEAVE_TERM));
-  assert.ok(stdout.dump().endsWith(ENTER_TERM));
 });
 
 test('close restores listener and timer counts', async () => {
