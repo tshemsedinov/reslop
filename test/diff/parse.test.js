@@ -8,6 +8,7 @@ const diff = require('../../lib/diff/diff.js');
 const { parseDiff, splitHunk, formatPatch, flattenBlock } = diff;
 const { displayLines, itemsFromFiles, DISPLAY_CONTEXT } = diff;
 const { replaceBlockAdds, addBlockRange, blockWhere } = diff;
+const { refreshIndexPatches } = diff;
 
 const SAMPLE = `diff --git a/n.js b/n.js
 index 1111111..2222222 100644
@@ -212,4 +213,32 @@ test('replaceBlockAdds ends the old last line of a CRLF file', () => {
   const hunk = { ...sampleHunk([ctx, del]), oldStart: 2, newStart: 2 };
   const next = replaceBlockAdds('x\r\na', hunk, 0, 'one\ntwo');
   assert.equal(next, 'x\r\na\r\none\r\ntwo');
+});
+
+test('itemsFromFiles builds a patch when it is read', () => {
+  const file = parseDiff(SAMPLE)[0];
+  const item = itemsFromFiles([file], 'unstaged')[0];
+  const { hunk, blockId } = item;
+  const patchAdd = formatPatch(file, hunk, blockId, 'old');
+  const patchRevert = formatPatch(file, hunk, blockId, 'new');
+  const plain = { origin: 'unstaged', file, hunk, blockId };
+  assert.equal(item.patchAdd, patchAdd);
+  assert.deepEqual({ ...item }, { ...plain, patchAdd, patchRevert });
+  assert.deepEqual(Object.keys(item), Object.keys({ ...item }));
+  const { get } = Object.getOwnPropertyDescriptor(item, 'patchAdd');
+  assert.equal(typeof get, 'function');
+});
+
+test('refreshIndexPatches follows the staged blocks of the hunk', () => {
+  const items = itemsFromFiles(parseDiff(SAMPLE), 'unstaged');
+  items[1].date = '1m ago';
+  const staged = { ...items[0], origin: 'staged' };
+  const loaded = [staged, items[1]];
+  const refreshed = refreshIndexPatches(loaded, staged);
+  assert.match(items[1].patchAdd, /^ AAA/m);
+  assert.match(refreshed[1].patchAdd, /^ aaa/m);
+  assert.doesNotMatch(refreshed[1].patchAdd, /^-AAA/m);
+  assert.equal(refreshed[1].patchRevert, items[1].patchRevert);
+  assert.equal(refreshed[1].date, '1m ago');
+  assert.equal(refreshed[1].origin, 'unstaged');
 });

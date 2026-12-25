@@ -837,3 +837,37 @@ test('loadGithubIssue maps 404 to a not found error', async () => {
     /GitHub issue not found/,
   );
 });
+
+test('loadGithubIssue reads comments together in order', async () => {
+  const count = 8;
+  const issues = Array.from({ length: count }, (_, i) => ({
+    number: i + 1,
+    title: `issue ${i + 1}`,
+    state: 'open',
+    user: { login: 'ann' },
+  }));
+  let active = 0;
+  let most = 0;
+  const fetch = async (url) => {
+    const read = /issues\/(\d+)\/comments/.exec(`${url}`);
+    if (!read) return jsonResponse(200, issues);
+    active += 1;
+    most = Math.max(most, active);
+    await new Promise((resolve) => {
+      setTimeout(resolve, (count - Number(read[1])) * 2);
+    });
+    active -= 1;
+    return jsonResponse(200, [{ user: { login: 'bob' }, body: read[1] }]);
+  };
+  const ref = { owner: 'acme', repo: 'app', list: true };
+  const { imported } = await loadGithubIssue(ref, { fetch });
+  const found = imported.tasks.map(({ issue }) => [
+    issue.title,
+    issue.comments[0].body,
+  ]);
+  assert.deepEqual(
+    found,
+    issues.map(({ number, title }) => [title, `${number}`]),
+  );
+  assert.ok(most > 1 && most <= 6);
+});

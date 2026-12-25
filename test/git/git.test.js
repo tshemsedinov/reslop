@@ -492,7 +492,7 @@ test('AC20 load commit patch ignores dirty worktree', async () => {
   }
 });
 
-test('load root commit via diff-tree', async () => {
+test('load shows the root commit as new files', async () => {
   const repo = makeRepo();
   try {
     repo.write('first.txt', 'hello\n');
@@ -507,6 +507,37 @@ test('load root commit via diff-tree', async () => {
     assert.equal(loaded.items[0].origin, 'commit');
     assert.equal(loaded.items[0].file.newPath, 'first.txt');
     assert.ok(commit.startsWith(loaded.revShort));
+  } finally {
+    repo.cleanup();
+  }
+});
+
+test('load shows a merge against its first parent', async () => {
+  const repo = makeRepo();
+  try {
+    repo.git(['config', 'log.diffMerges', 'combined']);
+    repo.git(['config', 'log.showRoot', 'false']);
+    repo.write('base.txt', 'base\n');
+    repo.git(['add', '.']);
+    repo.git(['commit', '-m', 'base']);
+    repo.git(['checkout', '-b', 'side']);
+    repo.write('side.txt', 'side\n');
+    repo.git(['add', '.']);
+    repo.git(['commit', '-m', 'side']);
+    repo.git(['checkout', '-']);
+    repo.write('main.txt', 'main\n');
+    repo.git(['add', '.']);
+    repo.git(['commit', '-m', 'main']);
+    repo.git(['merge', '--no-ff', '-m', 'merge', 'side']);
+    const names = async (spec, paths) => {
+      const commit = repo.git(['rev-parse', spec]).trim();
+      const loaded = await load(repo.dir, paths, { commit });
+      assert.ok(loaded.revShort && commit.startsWith(loaded.revShort));
+      return loaded.items.map((item) => item.file.newPath);
+    };
+    assert.deepEqual(await names('HEAD', []), ['side.txt']);
+    assert.deepEqual(await names('HEAD', ['main.txt']), []);
+    assert.deepEqual(await names('HEAD~2', []), ['base.txt']);
   } finally {
     repo.cleanup();
   }
