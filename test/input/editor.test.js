@@ -183,6 +183,79 @@ test('ctrl-delete deletes the next word', () => {
   assert.equal(editor.text, '');
 });
 
+const FAMILY = '👩\u200d👩\u200d👧';
+const ACCENT = 'e\u0301';
+
+test('moves and deletes take whole characters on both sides of a line', () => {
+  const parts = ['a', FAMILY, '\n', ACCENT, '\r\n', '\n', '🚀', 'b'];
+  const text = parts.join('');
+  const editor = new Editor(text);
+  const stops = [text.length];
+  while (editor.cursor > 0) {
+    editor.move(-1);
+    stops.unshift(editor.cursor);
+  }
+  const starts = parts.map((_, i) => parts.slice(0, i).join('').length);
+  assert.deepEqual(stops, [...starts, text.length]);
+  for (const stop of stops.slice(1)) {
+    editor.move(1);
+    assert.equal(editor.cursor, stop);
+  }
+  editor.move(1);
+  assert.equal(editor.cursor, text.length);
+  for (let i = 0; i < parts.length; i++) {
+    const rest = parts.filter((_, index) => index !== i).join('');
+    editor.replace(text);
+    editor.place(starts[i]);
+    editor.delete();
+    assert.equal(editor.text, rest);
+    assert.equal(editor.cursor, starts[i]);
+    editor.replace(text);
+    editor.place(starts[i] + parts[i].length);
+    editor.backspace();
+    assert.equal(editor.text, rest);
+    assert.equal(editor.cursor, starts[i]);
+  }
+});
+
+test('deletes with the caret inside a character keep it on the text', () => {
+  const editor = new Editor(`a${FAMILY}`);
+  editor.place(3);
+  editor.delete();
+  assert.equal(editor.text, 'a');
+  assert.equal(editor.cursor, 1);
+  editor.replace(FAMILY);
+  editor.place(2);
+  editor.move(-1);
+  assert.equal(editor.cursor, 0);
+});
+
+test('word moves and deletes cross lines and blank lines', () => {
+  const text = `\none ${ACCENT}t\r\n\r\n  \n🚀 two\n`;
+  const stops = [4, 8, 21, 22];
+  const starts = [18, 5, 1, 0];
+  const editor = new Editor(text);
+  editor.place(0);
+  for (const stop of stops) {
+    editor.moveWord(1);
+    assert.equal(editor.cursor, stop);
+  }
+  for (const start of starts) {
+    editor.moveWord(-1);
+    assert.equal(editor.cursor, start);
+  }
+  editor.place(8);
+  editor.deleteWord();
+  assert.equal(editor.text, `\none ${ACCENT}t\n`);
+  editor.place(editor.text.length);
+  editor.backspaceWord();
+  assert.equal(editor.text, '\none ');
+  editor.backspaceWord();
+  assert.equal(editor.text, '\n');
+  editor.backspaceWord();
+  assert.equal(editor.text, '');
+});
+
 test('ctrl-home matches home in a one-line field', () => {
   const editor = new Editor('hello');
   editor.place(3);

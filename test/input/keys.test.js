@@ -7,7 +7,7 @@ const keys = require('../../lib/input/keys.js');
 const { decodeChunk, hitAction } = keys;
 const actions = require('../../lib/input/actions.js');
 const { FILES_DISABLED } = actions;
-const { FILES_GIT_DISABLED } = actions;
+const { FILE_GIT_ACTIONS } = actions;
 const { DIFF_DISABLED, TASKS_DISABLED, BRANCHES_DISABLED } = actions;
 const { COMMITS_DISABLED } = actions;
 const { actionFromKey, disabledActions, DASH_IDS } = actions;
@@ -424,7 +424,7 @@ test('layoutButtons hitboxes cover labels', () => {
   const dim = layoutButtons(160, {
     hidden: FILES_HIDDEN,
     extra: ['commit', 'pull', 'push'],
-    disabled: FILES_GIT_DISABLED,
+    disabled: FILE_GIT_ACTIONS,
   });
   const dimAdd = dim.parts.find((part) => part.id === 'add');
   assert.equal(dimAdd.disabled, true);
@@ -524,12 +524,12 @@ test('disabledActions hides add unstage drop ignore on files todos', () => {
   assert.ok(ontoLayout.hits.some((hit) => hit.id === 'rebase'));
   assert.ok(ontoLayout.hits.some((hit) => hit.id === 'drop'));
   const commitIds = ['amend', 'apply', 'reword', 'fixup', 'drop', 'view'];
-  const head = { sha: 'aaa', canCommit: true, unstagedCurrent: true };
+  const head = { sha: 'aaa', unstagedCurrent: true };
   const commitOff = disabledActions('commits', head);
   assert.equal(commitOff.includes('amend'), false);
-  const viewed = { sha: 'aaa', canCommit: true };
+  const viewed = { sha: 'aaa' };
   assert.equal(disabledActions('commits', viewed).includes('amend'), true);
-  const pending = { pending: true, sha: '', canCommit: true };
+  const pending = { pending: true, sha: '' };
   const pendingOff = disabledActions('commits', pending);
   assert.equal(pendingOff.includes('amend'), false);
   assert.equal(pendingOff.includes('apply'), true);
@@ -543,21 +543,19 @@ test('disabledActions hides add unstage drop ignore on files todos', () => {
   assert.equal(commitOff.includes('push'), false);
   assert.equal(commitOff.includes('prev'), true);
   assert.equal(commitOff.includes('layout'), true);
-  const emptyOff = disabledActions('commits', { canCommit: true });
+  const emptyOff = disabledActions('commits', {});
   assert.equal(emptyOff.includes('amend'), true);
   assert.equal(emptyOff.includes('apply'), true);
   assert.equal(emptyOff.includes('reword'), true);
   assert.equal(emptyOff.includes('commit'), false);
-  const fixup = { sha: 'aaa', subject: 'fixup! init', canCommit: true };
-  const fixupDim = actions.commitGitDisabled(fixup);
+  const fixup = { sha: 'aaa', subject: 'fixup! init' };
+  const fixupDim = actions.commitWriteDisabled(fixup);
   assert.equal(fixupDim.includes('apply'), false);
-  const headDim = actions.commitGitDisabled(head);
+  const headDim = actions.commitWriteDisabled(head);
   assert.equal(headDim.includes('apply'), true);
   assert.equal(headDim.includes('newCommit'), false);
-  const quietPending = { pending: true, sha: '', canCommit: false };
-  const quietOlder = { sha: 'bbb', canCommit: false };
-  const pendingDim = actions.commitGitDisabled(quietPending);
-  const olderDim = actions.commitGitDisabled(quietOlder);
+  const pendingDim = actions.commitWriteDisabled(pending);
+  const olderDim = actions.commitWriteDisabled(viewed);
   assert.equal(pendingDim.includes('newCommit'), false);
   assert.equal(olderDim.includes('newCommit'), false);
   const commitLayout = layoutButtons(160, {

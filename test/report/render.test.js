@@ -13,7 +13,11 @@ const { paintBodyNpm } = require('../../lib/render/npm.js');
 const { logViewRows, expandLogLines } = require('../../lib/render/log.js');
 const ansi = require('../../lib/term/ansi.js');
 const { stripAnsi, visibleWidth, fg, THEME, CODE_FG } = ansi;
-const { TABLE_KEY, formatTable } = require('../../lib/runs/output.js');
+const {
+  TABLE_KEY,
+  TABLE_VAL,
+  formatTable,
+} = require('../../lib/runs/output.js');
 const { solveTasks } = require('../../lib/session/npm-history.js');
 const { TaskItem, taskLines } = require('../../lib/review/task.js');
 
@@ -166,6 +170,17 @@ test('wrapped log urls keep the full href for clicks', () => {
   for (const row of lines) {
     assert.ok(row.includes(`]8;;${href}`));
     assert.ok(visibleWidth(row) <= 20);
+  }
+});
+
+test('a log that grows wraps the same as one opened at once', () => {
+  const part = `${TABLE_KEY}key${TABLE_VAL}  a long value that wraps`;
+  const text = `one two three four\n\n${part}\n│ five six seven\nend\n`;
+  const steps = Array.from(text, (_, index) => text.slice(0, index + 1));
+  const grown = steps.map((step) => expandLogLines(step, 18));
+  for (let index = 0; index < steps.length; index++) {
+    expandLogLines('', 18);
+    assert.deepEqual(grown[index], expandLogLines(steps[index], 18));
   }
 });
 

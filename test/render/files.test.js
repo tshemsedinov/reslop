@@ -909,7 +909,7 @@ test('files screen shows a folder tree, the active pick lighter', () => {
   assert.ok(!onFiles.rows[3].includes(strong));
   assert.ok(onFiles.rows[2].includes(bg(THEME.buttonBg)));
   assert.ok(onFiles.rows[3].includes(bg(THEME.ctxBg)));
-  const { mixRgb } = require('../../lib/render/log.js');
+  const { mixRgb } = require('../../lib/term/ansi.js');
   const noteFg = mixRgb(THEME.buttonBg, THEME.chromeFg, 0.25);
   const note = ansi.paint(' demo repository', noteFg, THEME.buttonBg, true);
   assert.ok(onFiles.rows[2].includes(note));
