@@ -6,7 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { dirKey } = require('../../lib/git/linked.js');
-const { makeRepo, tempDir, openRepoSession } = require('../helpers.js');
+const helpers = require('../helpers.js');
+const { makeRepo, tempDir, removeDir, openRepoSession } = helpers;
 const { openSession, sampleItem } = require('../session-helpers.js');
 
 const fakeBin = (name) => {
@@ -88,8 +89,8 @@ test('agents of two worktrees run side by side and save apart', async () => {
   } finally {
     ui.agents.reset();
     repo.cleanup();
-    fs.rmSync(other, { recursive: true, force: true });
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(other);
+    removeDir(dir);
   }
 });
 
@@ -118,7 +119,7 @@ test('test runs stay with the worktree they were started in', async () => {
   } finally {
     ui.npm.reset();
     repo.cleanup();
-    fs.rmSync(other, { recursive: true, force: true });
+    removeDir(other);
   }
 });
 
@@ -142,7 +143,7 @@ test('plans and reviews are saved in the worktree that is shown', async () => {
   } finally {
     ui.agents.reset();
     repo.cleanup();
-    fs.rmSync(other, { recursive: true, force: true });
+    removeDir(other);
   }
 });
 

@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { load } = require('../../lib/git/git.js');
+const { diffCounts } = require('../../lib/git/worktree.js');
 const { stripAnsi } = require('../../lib/term/ansi.js');
 const helpers = require('../helpers.js');
 const { makeRepo, sessionFor, press, stopSession } = helpers;
@@ -95,6 +96,28 @@ test('an unreadable untracked file does not stop the load', async (t) => {
       ['locked.txt', true],
       ['open.txt', false],
     ]);
+  } finally {
+    repo.cleanup();
+  }
+});
+
+test('a big untracked file is binary and is not read', async (t) => {
+  const repo = makeRepo();
+  try {
+    repo.write('big.log', 'line\n'.repeat(200001));
+    repo.write('small.txt', 'one\n');
+    const { readFile } = fs.promises;
+    const read = t.mock.method(fs.promises, 'readFile', readFile);
+    const { items } = await load(repo.dir, [], { deferExtras: false });
+    const found = items.map((item) => [item.file.newPath, item.file.isBinary]);
+    assert.deepEqual(found, [
+      ['big.log', true],
+      ['small.txt', false],
+    ]);
+    const names = read.mock.calls.map((call) => `${call.arguments[0]}`);
+    assert.ok(!names.some((name) => path.basename(name) === 'big.log'));
+    const counts = await diffCounts(repo.dir);
+    assert.equal(counts.unstagedAdded, 1);
   } finally {
     repo.cleanup();
   }

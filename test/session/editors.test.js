@@ -7,7 +7,7 @@ const path = require('node:path');
 const { setImmediate: settle } = require('node:timers/promises');
 
 const helpers = require('../helpers.js');
-const { tempDir, press, click, rightClick } = helpers;
+const { tempDir, removeDir, press, click, rightClick } = helpers;
 const ansi = require('../../lib/term/ansi.js');
 const { stripAnsi } = ansi;
 const { setTheme, themeName } = ansi;
@@ -303,7 +303,7 @@ test('line numbers persist in .reslop', async () => {
     assert.equal(off.lineNumbers, undefined);
     assert.deepEqual(off.agents.claude, { model: 'sonnet' });
   } finally {
-    fs.rmSync(cwd, { recursive: true, force: true });
+    removeDir(cwd);
   }
 });
 
@@ -336,7 +336,7 @@ test('editor general and commits settings persist in .reslop', async () => {
     assert.equal(themeName(), 'light');
   } finally {
     setTheme('dark');
-    fs.rmSync(cwd, { recursive: true, force: true });
+    removeDir(cwd);
   }
 });
 

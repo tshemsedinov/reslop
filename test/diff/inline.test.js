@@ -198,6 +198,38 @@ test('attachInline diffs the paired for-loop, not Object.keys', () => {
   assert.ok(unchangedText(lines[3].spans).includes('for (const '));
 });
 
+test('attachInline pairs lines only inside one run of changes', () => {
+  const lines = attachInline([
+    { type: 'del', text: 'const total = sum(items);' },
+    { type: 'ctx', text: 'keep' },
+    { type: 'add', text: 'const total = sum(rows);' },
+  ]);
+  assert.equal(whollyChanged(lines[0].spans), true);
+  assert.equal(whollyChanged(lines[1].spans), false);
+  assert.equal(whollyChanged(lines[2].spans), true);
+});
+
+test('pairIndices keeps near lines paired in a big rewrite', () => {
+  const texts = (name, length) =>
+    Array.from({ length }, (_, i) => `  line${i} = ${name}(${i});`);
+  const dels = texts('before', 400);
+  const same = pairIndices(dels, texts('after', 400));
+  assert.deepEqual(
+    same,
+    dels.map((_, i) => i),
+  );
+  const more = pairIndices(dels, ['  first();', ...texts('after', 400)]);
+  assert.deepEqual(
+    more,
+    dels.map((_, i) => i + 1),
+  );
+  const few = pairIndices(dels, texts('after', 30));
+  const used = few.filter((at) => at >= 0);
+  assert.equal(few.length, 400);
+  assert.equal(new Set(used).size, used.length);
+  assert.ok(used.every((at) => at < 30));
+});
+
 test('AC16 unified layout keeps minus-then-plus order', () => {
   const lines = displayLines(whereHunk(), 0);
   assert.deepEqual(lines.map(rowKey), [

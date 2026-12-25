@@ -149,3 +149,24 @@ test('mergeEditRows keeps a block marked when a line goes above it', () => {
   const types = merged.map((line) => `${line.type}:${line.text}`);
   assert.deepEqual(types, ['del:old', 'ctx:top', 'add:new', 'ctx:tail']);
 });
+
+test('mergeEditRows keeps marks when a line is added to a long file', () => {
+  const texts = Array.from({ length: 3000 }, (_, i) => `line ${i}`);
+  const added = { type: 'add', text: 'line 2990', noNl: false, blockId: 0 };
+  const base = unitLines(`${texts.join('\n')}\n`, [item(0, [added], 2991)]);
+  assert.equal(base[2990].type, 'add');
+  const next = ['line 0', 'inserted', ...texts.slice(1)];
+  const merged = mergeEditRows(base, next.join('\n'));
+  const marked = merged.filter((line) => line.type === 'add');
+  const names = marked.map((line) => line.text);
+  assert.deepEqual(names, ['line 2990']);
+  assert.equal(merged.length, 3001);
+});
+
+test('mergeEditRows keeps the mark on the first line of a split', () => {
+  const added = { type: 'add', text: 'one two', noNl: false, blockId: 0 };
+  const base = unitLines('top\none two\ntail\n', [item(0, [added], 2)]);
+  const merged = mergeEditRows(base, 'top\none\ntwo\ntail');
+  const types = merged.map((line) => `${line.type}:${line.text}`);
+  assert.deepEqual(types, ['ctx:top', 'add:one', 'ctx:two', 'ctx:tail']);
+});

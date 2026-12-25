@@ -9,7 +9,8 @@ const { setImmediate: settle } = require('node:timers/promises');
 const agents = require('../../lib/agents/agents.js');
 const { planPrompt } = agents;
 const { emptyChoice, buildLaunch, AGENTS } = agents;
-const { press, click, tempDir, removeTree } = require('../helpers.js');
+const helpers = require('../helpers.js');
+const { press, click, tempDir, removeDir, removeTree } = helpers;
 const ansi = require('../../lib/term/ansi.js');
 const { stripAnsi, THEME, bg } = ansi;
 const agentJobs = require('../../lib/session/agent-jobs.js');
@@ -70,7 +71,7 @@ test('the agents are asked default first, a few at a time', async () => {
   } finally {
     ui.agents.reset();
     repo.cleanup();
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -493,7 +494,7 @@ test('a plan runs through an acp agent to its end', SH_ONLY, async () => {
   } finally {
     ui.agents.reset();
     await removeTree(repo.dir);
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -743,7 +744,7 @@ test('a plan without agent instructions gets them in the prompt', () => {
     const told = buildLaunch(row, emptyChoice(), spec, dir);
     assert.equal(told.prompt, planPrompt('specs/plan.md'));
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 

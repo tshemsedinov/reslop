@@ -1046,6 +1046,24 @@ test('a drop that fails hides only the blocks it dropped', async () => {
   assert.deepEqual(hidden, ['a.js']);
 });
 
+test('a file drop that fails keeps its blocks in the review', async () => {
+  const lazy = (name) => ({ ...sampleItem(name), reload: true });
+  for (const name of ['a.js', 'package.json']) {
+    const extra = { startPane: 'files' };
+    const { session, repo } = await openSession([lazy(name)], extra);
+    const fail = () => {
+      throw new Error('locked');
+    };
+    repo.revertFile = fail;
+    repo.revertManifest = fail;
+    session.dispatch('revert');
+    await session.ops.idle();
+    assert.equal(session.status, 'locked', name);
+    assert.equal(session.dismissed.size, 0, name);
+    assert.equal(session.items.length, 1, name);
+  }
+});
+
 test('reload brings back dismissed hunks', async () => {
   const a = sampleItem('a.js');
   const b = sampleItem('b.js');

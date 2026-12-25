@@ -181,3 +181,11 @@ test('sessionCapabilities follows rev change source and -r', () => {
   });
   assert.equal(fromRepo.changes, false);
 });
+
+test('selectChangeSource keeps a path that only looks like a host', () => {
+  const paths = ['docs.old/team/app'];
+  assert.deepEqual(selectChangeSource(paths), { kind: 'local', paths });
+  const selected = selectChangeSource(['gitlab.acme.dev/team/app']);
+  assert.equal(selected.kind, 'gl-issue');
+  assert.equal(selected.issue.host, 'gitlab.acme.dev');
+});
