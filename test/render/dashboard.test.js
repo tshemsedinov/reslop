@@ -2,7 +2,6 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 
 const runs = require('../../lib/runs/runs.js');
 const { RunRecorder, readRuns } = runs;
@@ -22,7 +21,7 @@ const { parseReview } = require('../../lib/review/review.js');
 const ansi = require('../../lib/term/ansi.js');
 const { stripAnsi, visibleWidth, THEME, seq } = ansi;
 const helpers = require('../helpers.js');
-const { tempDir } = helpers;
+const { tempDir, removeDir } = helpers;
 
 const metricText = (cells) =>
   cells.map((item) => item.segs.map((part) => part.text).join('')).join('|');
@@ -966,7 +965,7 @@ test('pruning keeps the newest run records whatever their names', () => {
     assert.ok(oldest > startedAt + 1000);
     newest.finish(0);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 

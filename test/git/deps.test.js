@@ -17,15 +17,12 @@ const gitDeps = require('../../lib/git/deps.js');
 const { proposedNpmPlan, stagePath } = gitDeps;
 const render = require('../../lib/render/render.js');
 const { Session } = require('../../lib/session/session.js');
-const { makeRepo, sink, openRepoSession } = require('../helpers.js');
+const { makeRepo, sink, sessionFor } = require('../helpers.js');
 const { stripAnsi, THEME, bg } = require('../../lib/term/ansi.js');
 const depsHelpers = require('../deps-helpers.js');
 const { pkgJson, pkgLib, noExportPkg, libPkg, lockV3, dummyItem } = depsHelpers;
 const { sidesOf, hunkTexts, assertBlankAfter, depByName } = depsHelpers;
 const { lodashOutdated } = depsHelpers;
-
-const sessionFor = (dir) =>
-  openRepoSession(dir, { stdout: sink(), startPane: 'diff' });
 
 const parseGitJson = (repo, spec) => JSON.parse(repo.git(['show', spec]));
 

@@ -12,7 +12,7 @@ const watch = require('../../lib/dashboard/watch.js');
 const { ignoredRel, isOwnDirEvent, unchangedSince } = watch;
 const { DiskWatcher, DEBOUNCE_MS } = watch;
 const helpers = require('../helpers.js');
-const { uiSink, tempDir, wait, waitUntil, removeTree } = helpers;
+const { uiSink, tempDir, wait, waitUntil, removeTree, removeDir } = helpers;
 
 const startWatcher = async (options) => {
   await wait(20);
@@ -258,7 +258,7 @@ test('the disk watcher reports changed paths and run records', async () => {
     assert.equal(changes, before);
   } finally {
     watcher.close();
-    fs.rmSync(root, { recursive: true, force: true });
+    removeDir(root);
   }
 });
 

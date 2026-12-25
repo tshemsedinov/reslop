@@ -16,7 +16,7 @@ const {
   extractZip,
   installRegistryAgent,
 } = registry;
-const { tempDir } = require('../helpers.js');
+const { tempDir, removeDir } = require('../helpers.js');
 
 const helperName = ['localharness', 'external'].join('_');
 const installTest = [
@@ -170,7 +170,7 @@ test(installTest, async () => {
     ]);
     assert.match(output.join('\n'), /Installed Google Antigravity ACP 1\.3\.0/);
   } finally {
-    fs.rmSync(agentsDir, { recursive: true, force: true });
+    removeDir(agentsDir);
   }
 });
 
@@ -198,7 +198,7 @@ test('Antigravity ACP installed by Zed is discovered', () => {
       { bin, args: ['--uid='] },
     );
   } finally {
-    fs.rmSync(homeDir, { recursive: true, force: true });
+    removeDir(homeDir);
   }
 });
 
@@ -215,6 +215,6 @@ test(unsafePathTest, async () => {
     );
     assert.equal(fs.existsSync(path.join(dir, 'outside')), false);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });

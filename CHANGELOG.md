@@ -2,6 +2,8 @@
 
 ## [Unreleased][unreleased]
 
+- Start faster with the Node.js compile cache, on Node.js 22 and newer
+
 ## [0.3.6][] - 2026-11-14
 
 - Support a dashboard that visualizes projects in a git monorepo

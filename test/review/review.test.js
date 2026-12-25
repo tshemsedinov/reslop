@@ -13,7 +13,7 @@ const { hasNotes, noteCounts } = review;
 const { serializeReview } = review;
 const { flushReview, loadTemplates, parseReview } = review;
 const { resolveReviewPath, latestReviewName, parseFrontmatterStatus } = review;
-const { tempDir } = require('../helpers.js');
+const { tempDir, removeDir } = require('../helpers.js');
 const { AGENT_INSTRUCTIONS } = require('../../lib/review/blocks.js');
 const { canonicalStatus } = require('../../lib/review/store.js');
 const { FIELD_KEYS, parseTitle } = require('../../lib/review/task.js');
@@ -78,7 +78,7 @@ test('resolveReviewPath resumes editing and starts new otherwise', () => {
       path.join(dir, '.plan', '2026-09-07-01.md'),
     );
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -436,7 +436,7 @@ test('flushReview writes markdown and templates when notes exist', () => {
     assert.equal(fs.existsSync(path.join(folder, '.templates')), true);
     assert.equal(fs.existsSync(path.join(folder, 'templates.json')), false);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -460,7 +460,7 @@ test('loadTemplates prefers .templates and reads templates.json', () => {
     assert.equal(loadTemplates(dir)[0].text, 'new name');
     assert.equal(loadTemplates(dir)[0].count, 4);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -498,7 +498,7 @@ test('flushReview merges disk todos instead of overwriting', () => {
     assert.equal(note.text, 'rename that');
     assert.equal(store.tasks.length, 4);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -513,7 +513,7 @@ test('flushReview skips write when there are no notes', () => {
     assert.equal(store.dirty, false);
     assert.equal(fs.existsSync(reviewPath), false);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   }
 });
 
@@ -659,7 +659,7 @@ test('applyImportedNotes maps comments onto feedback and todos', () => {
       { ...comment, text: 'first' },
       { ...comment, text: 'second' },
     ],
-    todos: [
+    tasks: [
       { file: 'pull request', text: 'add tests', done: false },
       { file: 'lib/parser.js', text: 'types', done: true },
     ],

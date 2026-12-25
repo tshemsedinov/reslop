@@ -26,7 +26,7 @@ const { ReviewStore, flushReview } = require('../../lib/review/review.js');
 const { RunRecorder } = require('../../lib/runs/runs.js');
 const helpers = require('../helpers.js');
 const { tempDir, removeTree, seedRepo, gitIn: git } = helpers;
-const { waitUntil, fakeProc, stopSession, click } = helpers;
+const { waitUntil, fakeProc, stopSession, click, removeDir } = helpers;
 
 const initRepo = (dir) => {
   seedRepo(dir);
@@ -79,7 +79,7 @@ test('workspaceAt lists child repositories and skips a git root', () => {
     git(root, ['init', '-b', 'main']);
     assert.equal(workspaceAt(root), null);
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    removeDir(root);
   }
 });
 
@@ -108,7 +108,7 @@ test('workspaceAt lists the packages of a git monorepo', () => {
     assert.equal(client.scoped, true);
     assert.equal(top.scoped, false);
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    removeDir(root);
   }
 });
 

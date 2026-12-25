@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { tempDir } = require('../helpers.js');
+const { tempDir, removeDir } = require('../helpers.js');
 const { buildDocument } = require('../../lib/report/parse.js');
 const { renderDocument } = require('../../lib/report/render.js');
 
@@ -318,6 +318,6 @@ test('TUI groups and saves TAP without a version header', async () => {
     controller.toggleVerbose();
     assert.equal(controller.output.trimEnd(), text);
   } finally {
-    fs.rmSync(top, { recursive: true, force: true });
+    removeDir(top);
   }
 });

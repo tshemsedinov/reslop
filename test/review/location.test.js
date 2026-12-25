@@ -8,7 +8,7 @@ const path = require('node:path');
 
 const location = require('../../lib/review/location.js');
 const { parseLocations, resolveLocation, symbolLine } = location;
-const { tempDir } = require('../helpers.js');
+const { tempDir, removeDir } = require('../helpers.js');
 
 const shape = (found) =>
   found.map((one) => one.url ?? `${one.path}|${one.line}|${one.symbol}`);
@@ -80,8 +80,8 @@ test('resolveLocation keeps every location inside the root', () => {
       error: 'not found: lib/missing.js',
     });
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
-    fs.rmSync(outside, { recursive: true, force: true });
+    removeDir(root);
+    removeDir(outside);
   }
 });
 

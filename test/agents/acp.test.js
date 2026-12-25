@@ -499,6 +499,19 @@ test('a transcript turns session updates into the log text', () => {
   assert.equal(new Transcript().text(), '');
 });
 
+test('an old tool block shows its update after later text', () => {
+  const transcript = new Transcript();
+  const tool = { toolCallId: '1', title: 'Read a.js', status: 'pending' };
+  transcript.update({ sessionUpdate: 'tool_call', ...tool });
+  transcript.write('text', 'Later');
+  assert.equal(transcript.text(), '▸ Read a.js\n\nLater\n');
+  transcript.tool({ toolCallId: '1', title: 'Read b.js', status: 'completed' });
+  transcript.write('text', ' text');
+  assert.equal(transcript.text(), '✔ Read b.js\n\nLater text\n');
+  transcript.deny({ toolCallId: '1' });
+  assert.equal(transcript.text(), '✖ denied: Read b.js\n\nLater text\n');
+});
+
 test('thoughts omit leading blank lines and keep internal spacing', () => {
   const transcript = new Transcript();
   const thought = (text) =>

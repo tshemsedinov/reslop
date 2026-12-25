@@ -7,6 +7,7 @@ const agents = require('../lib/agents/agents.js');
 const { AGENTS } = agents;
 const helpersModule = require('./helpers.js');
 const { makeRepo, uiSink, press, tempDir, openRepoSession } = helpersModule;
+const { removeDir } = helpersModule;
 const ansi = require('../lib/term/ansi.js');
 const { stripAnsi } = ansi;
 
@@ -131,7 +132,7 @@ const openAgents = async (t, ...names) => {
   t.after(() => {
     ui.agents.reset();
     repo.cleanup();
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeDir(dir);
   });
   return { ui, repo, stdout, dir, bins, env };
 };
