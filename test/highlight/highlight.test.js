@@ -19,6 +19,20 @@ test('AC24 detectLang prefers .d.ts and dotfile rules', () => {
   assert.equal(detectLang('.env'), 'dot');
 });
 
+test('code nested too deep for the stack is shown plain', () => {
+  const depth = 20000;
+  const template = '`${'.repeat(depth) + '}`'.repeat(depth);
+  const jsx = `x = ${'<a>'.repeat(depth)}`;
+  for (const [lang, source] of [
+    ['js', template],
+    ['jsx', jsx],
+  ]) {
+    assert.deepEqual(tokenize(lang, source), [
+      { text: source, style: 'plain' },
+    ]);
+  }
+});
+
 test('AC24 js tokens for const assignment', () => {
   const tokens = tokenize('js', 'const x = 1;');
   assert.deepEqual(stylesOf(tokens, 'const'), ['storage']);

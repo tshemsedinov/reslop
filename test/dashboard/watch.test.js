@@ -250,10 +250,10 @@ test('the disk watcher reports changed paths and run records', async () => {
     // macOS can report the write again after the debounce
     await wait(250);
     const before = changes;
-    fs.mkdirSync(path.join(root, '.log', '.runs'), { recursive: true });
+    fs.mkdirSync(path.join(root, '.log'));
     await wait(60);
-    fs.writeFileSync(path.join(root, '.log', '.runs', '1-2.json'), '{}');
-    assert.ok(await waitUntil(() => seen.has('.log/.runs/1-2.json')));
+    fs.writeFileSync(path.join(root, '.log', 'run-01.json'), '{}');
+    assert.ok(await waitUntil(() => seen.has('.log/run-01.json')));
     await wait(120);
     assert.equal(changes, before);
   } finally {

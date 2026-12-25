@@ -849,6 +849,7 @@ test('a removed worktree leaves its list from any screen', async () => {
       session.trees.stop();
     }
     await removeTree(other);
-    repo.cleanup();
+    // Git can still read the repository, and Windows keeps its directory
+    await removeTree(repo.dir);
   }
 });

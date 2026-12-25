@@ -13,7 +13,8 @@ const MARKED_BLOCK = new RegExp(`${MARK_BEGIN}[\\s\\S]*?${MARK_END}\\n?`, 'm');
 const home = os.homedir();
 const LOCAL_BIN = path.join(home, '.local', 'bin');
 const binDir = process.env.RESLOP_BIN_DIR;
-const destDir = binDir ? path.resolve(binDir) : LOCAL_BIN;
+const customDir = binDir ? path.resolve(binDir) : '';
+const destDir = customDir || LOCAL_BIN;
 const dest = path.join(destDir, IS_WIN ? 'reslop.cmd' : 'reslop');
 
 const stripMarkedBlock = (text) => text.replace(MARKED_BLOCK, '');
@@ -35,6 +36,7 @@ module.exports = {
   MARK_BEGIN,
   MARK_END,
   home,
+  customDir,
   destDir,
   dest,
   stripMarkedBlock,

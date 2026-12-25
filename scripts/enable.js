@@ -7,7 +7,7 @@ const { spawnSync } = require('node:child_process');
 
 const { spawnBase } = require('../lib/common/process.js');
 const paths = require('./install-paths.js');
-const { IS_WIN, home, destDir, dest } = paths;
+const { IS_WIN, home, customDir, destDir, dest } = paths;
 const { installShellPath } = require('./shell-path.js');
 
 const binSrc = path.join(path.resolve(__dirname, '..'), 'bin', 'reslop.js');
@@ -74,7 +74,7 @@ installBin();
 let sourceFile = '';
 if (!IS_WIN) {
   installEnvironment();
-  sourceFile = installShellPath(home, process.env.SHELL);
+  sourceFile = installShellPath(home, process.env.SHELL, customDir);
 }
 
 const check = spawnSync(
