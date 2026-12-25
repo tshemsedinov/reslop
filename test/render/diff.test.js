@@ -588,3 +588,28 @@ test('quit prompt warns that tests will be terminated', () => {
   assert.ok(!statusRow.includes(bg(THEME.buttonBg)));
   assert.ok(statusRow.includes(BOLD));
 });
+
+test('a diff shows control sequences as text, wrapped or not', () => {
+  const text = `a\x1b[2J\x1b]52;c;eA==\x07${'b'.repeat(60)}end`;
+  const hunk = sampleHunk([{ type: 'add', text, noNl: false, blockId: 0 }]);
+  const file = { newPath: 'f.js', oldPath: 'f.js', isBinary: false };
+  const item = { origin: 'unstaged', file, hunk, blockId: 0 };
+  for (const width of [40, 120]) {
+    const size = { width, height: 16, color: true };
+    const frame = render.renderFrame(reviewView(item), size);
+    const out = render.presentRows(frame.rows, { clear: false });
+    assert.ok(!out.includes('\x1b[2J'));
+    assert.ok(!out.includes('\x1b]52'));
+    const plain = stripAnsi(frame.rows.join(''));
+    assert.ok(plain.includes('a\u241b[2J\u241b]52;c;eA==\u2407'));
+    assert.ok(plain.includes('end'));
+  }
+});
+
+test('a tab in a diff is painted as the spaces it takes', () => {
+  const line = { type: 'add', text: '\tone\ttwo', noNl: false, blockId: 0 };
+  const row = render.paintDiffLine(line, 40, true, 'unstaged', 'go');
+  assert.ok(!row.includes('\t'));
+  assert.ok(stripAnsi(row).includes(`${' '.repeat(8)}one     two`));
+  assert.equal(visibleWidth(row), 40);
+});

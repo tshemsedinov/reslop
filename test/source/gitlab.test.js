@@ -797,3 +797,11 @@ test('loadGitlabIssue maps 404 to a not found error', async () => {
     /GitLab issue not found/,
   );
 });
+
+test('a project without a scheme needs a host named gitlab', () => {
+  const bare = parseGitlabIssueListUrl('gitlab.example.com/acme/app');
+  assert.equal(bare.host, 'gitlab.example.com');
+  for (const text of ['docs.old/a/b', 'MyApp.Core/Services/User.cs']) {
+    assert.equal(parseGitlabIssueListUrl(text), null, text);
+  }
+});

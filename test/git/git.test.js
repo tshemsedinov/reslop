@@ -663,3 +663,154 @@ test('load includes the current branch', async () => {
     repo.cleanup();
   }
 });
+
+const commitFile = (repo, rel, content) => {
+  repo.write(rel, content);
+  repo.git(['add', '.']);
+  repo.git(['commit', '-m', `add ${rel}`]);
+};
+
+const linesOf = (item) =>
+  item.hunk.lines.map((line) => `${line.type} ${line.text}`);
+
+test('load keeps changes beside text like a diff header', async () => {
+  const repo = makeRepo();
+  try {
+    commitFile(repo, 'a.sql', '-- note\nselect 1;\n');
+    commitFile(repo, 'b.md', 'title\n-------------\nbody\n');
+    commitFile(repo, 'c.md', 'c\n');
+    commitFile(repo, 'd.md', 'd\n');
+    repo.write('d.md', 'd\nChanges to be committed:\nend\n');
+    repo.git(['add', '.']);
+    repo.write('a.sql', '++ note\nselect 1;\n');
+    repo.write('b.md', 'title\nbody\n');
+    repo.write('c.md', 'C\n');
+    const { items } = await load(repo.dir, [], { deferExtras: false });
+    const found = items.map((item) => [item.origin, item.file.newPath]);
+    assert.deepEqual(found, [
+      ['staged', 'd.md'],
+      ['unstaged', 'a.sql'],
+      ['unstaged', 'b.md'],
+      ['unstaged', 'c.md'],
+    ]);
+    const sql = ['del -- note', 'add ++ note', 'ctx select 1;'];
+    assert.deepEqual(linesOf(items[1]), sql);
+    const title = ['ctx title', 'del -------------', 'ctx body'];
+    assert.deepEqual(linesOf(items[2]), title);
+  } finally {
+    repo.cleanup();
+  }
+});
+
+test('add stages blank context and trailing spaces exactly', async () => {
+  const repo = makeRepo();
+  try {
+    commitFile(repo, 'a.txt', 'one\ntwo\n\n\n\n');
+    repo.write('a.txt', 'one\nTWO\n\n\n\n');
+    const blank = await load(repo.dir, [], { deferExtras: false });
+    await addItem(blank.top, blank.items[0]);
+    assert.equal(repo.git(['show', ':a.txt']), 'one\nTWO\n\n\n\n');
+    repo.git(['commit', '-m', 'blank']);
+    repo.write('a.txt', 'one\nTWO\n\n\n\nend   \n');
+    const spaces = await load(repo.dir, [], { deferExtras: false });
+    await addItem(spaces.top, spaces.items[0]);
+    assert.equal(repo.git(['show', ':a.txt']), 'one\nTWO\n\n\n\nend   \n');
+  } finally {
+    repo.cleanup();
+  }
+});
+
+test('add, unstage, edit and revert keep CRLF line ends', async () => {
+  const repo = makeRepo();
+  try {
+    const before = 'one\r\ntwo\r\nthree\r\n';
+    const after = 'one\r\nTWO\r\nthree\r\n';
+    commitFile(repo, 'a.txt', before);
+    repo.write('a.txt', after);
+    const open = await load(repo.dir, [], { deferExtras: false });
+    assert.equal(blockAddText(open.items[0].hunk, 0), 'TWO');
+    await addItem(open.top, open.items[0]);
+    assert.equal(repo.git(['show', ':a.txt']), after);
+    const staged = await load(repo.dir, [], { deferExtras: false });
+    await unstageItem(staged.top, staged.items[0]);
+    assert.equal(repo.git(['show', ':a.txt']), before);
+    await git.editItem(open.top, open.items[0], 'TWO\nMORE');
+    const edited = 'one\r\nTWO\r\nMORE\r\nthree\r\n';
+    assert.equal(repo.read('a.txt'), edited);
+    const loaded = await load(repo.dir, [], { deferExtras: false });
+    await revertItem(loaded.top, loaded.items[0]);
+    assert.equal(repo.read('a.txt'), before);
+  } finally {
+    repo.cleanup();
+  }
+});
+
+test('reverting an unstaged binary keeps its staged version', async () => {
+  const repo = makeRepo();
+  try {
+    commitFile(repo, 'a.bin', Buffer.from([0, 1]));
+    repo.write('a.bin', Buffer.from([0, 2]));
+    repo.git(['add', '.']);
+    repo.write('a.bin', Buffer.from([0, 3]));
+    const { top, items } = await load(repo.dir, [], { deferExtras: false });
+    await revertItem(
+      top,
+      items.find((item) => item.origin === 'unstaged'),
+    );
+    assert.equal(repo.read('a.bin'), '\0\x02');
+    assert.equal(repo.git(['status', '--short']), 'M  a.bin\n');
+  } finally {
+    repo.cleanup();
+  }
+});
+
+test('reverting a staged block leaves a newer worktree alone', async () => {
+  const repo = makeRepo();
+  try {
+    commitFile(repo, 'a.txt', 'one\ntwo\nthree\n');
+    repo.write('a.txt', 'one\nTWO\nthree\n');
+    repo.git(['add', '.']);
+    repo.write('a.txt', 'one\nnewer\nthree\n');
+    const { top, items } = await load(repo.dir, [], { deferExtras: false });
+    await revertItem(
+      top,
+      items.find((item) => item.origin === 'staged'),
+    );
+    assert.equal(repo.git(['show', ':a.txt']), 'one\ntwo\nthree\n');
+    assert.equal(repo.read('a.txt'), 'one\nnewer\nthree\n');
+  } finally {
+    repo.cleanup();
+  }
+});
+
+test('load ignores the diff and status prefix settings', async () => {
+  const repo = makeRepo();
+  try {
+    commitFile(repo, 'a.txt', 'a\n');
+    repo.git(['config', 'diff.mnemonicPrefix', 'true']);
+    repo.git(['config', 'status.displayCommentPrefix', 'true']);
+    repo.write('a.txt', 'b\n');
+    repo.write('new.txt', 'new\n');
+    for (const paths of [[], ['a.txt', 'new.txt']]) {
+      const { items } = await load(repo.dir, paths, { deferExtras: false });
+      const names = items.map((item) => item.file.newPath);
+      assert.deepEqual(names, ['a.txt', 'new.txt']);
+      assert.equal(items[0].file.oldPath, 'a.txt');
+    }
+  } finally {
+    repo.cleanup();
+  }
+});
+
+test('unstage takes a binary out before the first commit', async () => {
+  const repo = makeRepo();
+  try {
+    repo.write('a.bin', Buffer.from([0, 1]));
+    repo.git(['add', '.']);
+    const { top, items } = await load(repo.dir, [], { deferExtras: false });
+    await unstageItem(top, items[0]);
+    assert.equal(repo.git(['status', '--short']), '?? a.bin\n');
+  } finally {
+    repo.cleanup();
+  }
+});

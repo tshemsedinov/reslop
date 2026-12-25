@@ -731,3 +731,21 @@ test('the dashboard run panel shows a newly started command', async () => {
     await close();
   }
 });
+
+test('FileIndex leaves ignored files out on touch', async () => {
+  const repo = makeRepo();
+  try {
+    repo.write('.gitignore', 'out/\n');
+    repo.write('a.js', 'ok\n');
+    repo.git(['add', '.']);
+    const index = new FileIndex(repo.dir);
+    await index.rescan();
+    const before = index.summary().total.files;
+    repo.write('out/built one.js', 'x\n');
+    repo.write('b.js', 'x\n');
+    await index.touch(['out/built one.js', 'b.js']);
+    assert.equal(index.summary().total.files, before + 1);
+  } finally {
+    repo.cleanup();
+  }
+});

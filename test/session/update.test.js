@@ -13,6 +13,7 @@ const { checkUpdate, markSkipped } = update;
 const { CHECK_INTERVAL_MS } = update;
 const { parseVersion, cmpVersion } = require('../../lib/common/utilities.js');
 const { tempDir } = require('../helpers.js');
+const { openSession, sampleItem } = require('../session-helpers.js');
 
 const cachePath = () => path.join(tempDir('reslop-cache-'), 'update.json');
 
@@ -319,4 +320,16 @@ test('checkUpdate confirms a newer major after a skipped major', async () => {
   });
   assert.equal(plan.action, 'confirm');
   assert.equal(plan.latest, '1.1.0');
+});
+
+test('the update prompt waits while the agents screen is open', async () => {
+  const { session } = await openSession([sampleItem('a.js')]);
+  const { updater } = session;
+  updater.offer = true;
+  session.nav.pane = 'agents';
+  updater.maybePrompt();
+  assert.equal(session.mode, 'review');
+  session.nav.pane = 'files';
+  updater.maybePrompt();
+  assert.equal(session.mode, 'confirmUpdate');
 });

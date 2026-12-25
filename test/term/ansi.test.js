@@ -136,3 +136,25 @@ test('stampVisible keeps the text and color on both sides of a mark', () => {
   assert.equal(stripAnsi(stamped), 'ab#def');
   assert.ok(stamped.endsWith(`${red}def`));
 });
+
+test('safeRow keeps colors and links and drops other controls', () => {
+  const link = ansi.hyperlink('https://example.com', 'site');
+  const own = `${ansi.EL}${ansi.paint('a\tb', 1, 2, true, true)}${link}`;
+  assert.equal(ansi.safeRow(own), own);
+  const hostile = [
+    '\x1b[2J',
+    '\x1b[1A',
+    '\x1b]0;title\x07',
+    '\x1b]52;c;cHduZWQ=\x07',
+    '\x1b]52;c;cHduZWQ=\x1b\\',
+    '\x07\b\r\n\x7f',
+  ];
+  for (const text of hostile) assert.equal(ansi.safeRow(`a${text}b`), 'ab');
+  assert.equal(ansi.safeRow('\x1bcb'), 'cb');
+  assert.equal(ansi.safeRow('\x9b2J'), '\ufffd2J');
+});
+
+test('showControls marks each control character but a tab', () => {
+  const shown = ansi.showControls('a\t\x1b[2J\x00\x7f\x9b');
+  assert.equal(shown, 'a\t\u241b[2J\u2400\u2421\ufffd');
+});

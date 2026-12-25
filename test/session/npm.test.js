@@ -141,6 +141,21 @@ test('l toggles the theme and is typed as text while composing', async () => {
   }
 });
 
+test('packages screen runs npm in the opened package', async () => {
+  const { session, repo } = await openSession([sampleItem('a.js')], {
+    startPane: 'files',
+  });
+  const project = path.join(session.top, 'packages', 'one');
+  session.project = project;
+  const folders = [];
+  repo.runPackage = async (cwd) => {
+    folders.push(cwd);
+    return { status: 0, stdout: '', stderr: '' };
+  };
+  await session.packages.exec(['install', 'ms'], 'npm i', 'done');
+  assert.deepEqual(folders, [project]);
+});
+
 test('packages screen manages dependencies', async () => {
   const stdout = uiSink();
   stdout.columns = 160;

@@ -981,7 +981,7 @@ test('a long title gives way to what the task hides', async () => {
   session.draw();
   const row = session.lastFrame.rows
     .map((one) => stripAnsi(one))
-    .find((one) => one.includes('B1:'));
+    .find((one) => one.includes('B1: a long'));
   assert.match(row, /… {2}\(where, do\)\s*$/);
 });
 
@@ -1080,4 +1080,40 @@ test('every field of an open task has its name and value colors', async () => {
     assert.equal(colorBefore(painted, key), fg(THEME.shaFg), line);
     assert.equal(colorBefore(painted, value), fg(THEME.addLineFg), line);
   }
+});
+
+test('a right click edits the task under it', async () => {
+  const { session } = await openSession([sampleItem('a.js')]);
+  typeTasks(session, 'alpha', 'bravo');
+  const { tasks } = session.composer;
+  const at = (text) => tasks.taskTexts().findIndex((it) => it.includes(text));
+  focusTask(session, at('alpha'));
+  tasks.settle();
+  session.draw();
+  const target = at('bravo');
+  const hit = session.lastFrame.taskHits.find((it) => it.cursor === target);
+  helpers.rightClick(session, 10, hit.y);
+  assert.ok(session.nav.contextMenu);
+  press(session, 'escape', 'end');
+  session.pushInput(' more');
+  tasks.closeEditor();
+  assert.ok(at('bravo more') >= 0);
+  assert.equal(at('alpha more'), -1);
+});
+
+test('a terminal paste is text in a task and no action elsewhere', async () => {
+  const { session, repo } = await openSession([
+    sampleItem('a.js', 'staged'),
+    sampleItem('b.js'),
+  ]);
+  const calls = [];
+  repo.unstage = async () => calls.push('unstage');
+  session.pushInput('\x1b[200~u\ru\x1b[201~\x1b[97;3u');
+  await session.ops.idle();
+  assert.deepEqual(calls, []);
+  assert.equal(session.pane, 'diff');
+  session.dispatch('tasks');
+  session.pushInput('\x1b[200~line one\rand u two\x1b[201~');
+  assert.equal(session.pane, 'tasks');
+  assert.ok(session.editor.text.includes('line one\nand u two'));
 });

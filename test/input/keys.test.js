@@ -617,3 +617,49 @@ test('footer pins screen keys right and shrinks them first', () => {
   const addHit = narrow.hits.find((hit) => hit.id === 'add');
   assert.ok(filesHit.x0 > addHit.x1);
 });
+
+test('decodeChunk drops whole sequences it does not know', () => {
+  const unknown = [
+    '\x1b[97;3u',
+    '\x1b[99;6u',
+    '\x1b[27;5;49~',
+    '\x1b[1;2P',
+    '\x1b[I',
+    '\x1bOy',
+    '\x1b[<0;4M',
+  ];
+  for (const text of unknown) {
+    assert.deepEqual(decodeChunk(text), { events: [], carry: '' });
+    const { events } = decodeChunk(`${text}a`);
+    assert.deepEqual(events, [{ type: 'key', key: 'a' }]);
+  }
+});
+
+test('decodeChunk reads a bracketed paste as one event', () => {
+  const start = decodeChunk('\x1b[200~one\rand u');
+  assert.deepEqual(start.events, []);
+  const done = decodeChunk(' two\r\nend\x1b[201~q', start.carry);
+  assert.deepEqual(done.events, [
+    { type: 'paste', text: 'one\nand u two\nend' },
+    { type: 'key', key: 'q' },
+  ]);
+});
+
+test('decodeChunk reads modified and sideways wheel events', () => {
+  const kindOf = (code) => decodeChunk(`\x1b[<${code};4;5M`).events[0].kind;
+  for (const mods of [0, 4, 8, 16]) {
+    assert.equal(kindOf(64 + mods), 'wheelUp');
+    assert.equal(kindOf(65 + mods), 'wheelDown');
+    assert.equal(kindOf(66 + mods), 'move');
+    assert.equal(kindOf(67 + mods), 'move');
+  }
+});
+
+test('isTextKey takes any single character and no named key', () => {
+  for (const key of ['a', ' ', 'я', '\u{1f600}']) {
+    assert.equal(keys.isTextKey(key), true, key);
+  }
+  for (const key of ['', 'up', 'f1', '\x01', undefined]) {
+    assert.equal(keys.isTextKey(key), false);
+  }
+});

@@ -184,3 +184,32 @@ test('blockWhere names the line a change block starts at', () => {
   assert.equal(blockWhere('a.js', hunk, 1), 'a.js:14');
   assert.equal(blockWhere('a.js', null, 0), 'a.js');
 });
+
+test('parseDiff reads the names git writes as C strings', () => {
+  const text = [
+    'diff --git "a/q\\"x\\\\y.txt" "b/q\\"x\\\\y.txt"',
+    'index 1111111..2222222 100644',
+    '--- "a/q\\"x\\\\y.txt"',
+    '+++ "b/q\\"x\\\\y.txt"',
+    '@@ -1 +1 @@',
+    '-1',
+    '+2',
+    'diff --git "a/t\\tb \\321\\217.bin" "b/t\\tb \\321\\217.bin"',
+    'index 1111111..2222222 100644',
+    'Binary files "a/t\\tb.bin" and "b/t\\tb.bin" differ',
+    '',
+  ].join('\n');
+  const files = parseDiff(text);
+  assert.equal(files[0].oldPath, 'q"x\\y.txt');
+  assert.equal(files[0].newPath, 'q"x\\y.txt');
+  assert.equal(files[1].newPath, 't\tb я.bin');
+  assert.equal(files[1].isBinary, true);
+});
+
+test('replaceBlockAdds ends the old last line of a CRLF file', () => {
+  const del = { type: 'del', text: 'b', noNl: true, blockId: 0 };
+  const ctx = { type: 'ctx', text: 'a', noNl: false, blockId: null };
+  const hunk = { ...sampleHunk([ctx, del]), oldStart: 2, newStart: 2 };
+  const next = replaceBlockAdds('x\r\na', hunk, 0, 'one\ntwo');
+  assert.equal(next, 'x\r\na\r\none\r\ntwo');
+});

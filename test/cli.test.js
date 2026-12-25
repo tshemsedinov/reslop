@@ -413,3 +413,24 @@ test('a local session without paths opens on the dashboard', async () => {
     repo.cleanup();
   }
 });
+
+test('an existing dotted path is not read as a GitLab host', async () => {
+  const repo = makeRepo();
+  try {
+    const rel = 'node.js/lib/a.js';
+    repo.write(rel, 'one\n');
+    repo.git(['add', '.']);
+    repo.git(['commit', '-m', 'init']);
+    repo.write(rel, 'two\n');
+    const argv = ['node', 'reslop', rel];
+    const loadGitlabIssue = async () => assert.fail('remote request');
+    const proc = fakeProc(repo.dir, { argv });
+    const args = parseArgv([rel]);
+    const session = await loadSession(proc, { loadGitlabIssue }, args);
+    await session.loadReady();
+    const names = session.items.map((item) => item.file.newPath);
+    assert.deepEqual(names, [rel]);
+  } finally {
+    repo.cleanup();
+  }
+});

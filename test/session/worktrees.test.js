@@ -7,6 +7,7 @@ const path = require('node:path');
 
 const { dirKey } = require('../../lib/git/linked.js');
 const { makeRepo, tempDir, openRepoSession } = require('../helpers.js');
+const { openSession, sampleItem } = require('../session-helpers.js');
 
 const fakeBin = (name) => {
   const dir = tempDir('reslop-bins-');
@@ -143,4 +144,12 @@ test('plans and reviews are saved in the worktree that is shown', async () => {
     repo.cleanup();
     fs.rmSync(other, { recursive: true, force: true });
   }
+});
+
+test('another worktree does not keep the plan chosen in this one', async () => {
+  const { session: ui, cwd } = await openSession([sampleItem('a.js')]);
+  ui.agents.planPath = path.join(cwd, '.plan', '2026-10-27-00.md');
+  const dir = path.join(cwd, 'other');
+  ui.retarget({ cwd: dir, repoName: 'other', pane: 'dashboard' });
+  assert.equal(ui.agents.planPath, '');
 });
