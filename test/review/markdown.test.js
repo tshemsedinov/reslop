@@ -261,3 +261,25 @@ test('the README task example round-trips and reads as fields', () => {
   assert.equal(task.item.checks.length, 2);
   assert.equal(plain.item.title, 'Timeout error message names the pool');
 });
+
+test('a code fence in one task leaves the tasks after it alone', () => {
+  const notes = [
+    'Rename this\n```js\nfoo()\n```',
+    'Rename this\nLike so:\n```js\nfoo()',
+  ];
+  for (const text of notes) {
+    const store = new ReviewStore(path.join(ROOT, 'unused.md'));
+    store.setBlockTask('a.js:1', { text });
+    store.setBlockTask('b.js:2', { text: 'second' });
+    store.setBlockTask('c.js:3', { text: 'third' });
+    const saved = serializeReview(store);
+    const loaded = parseReview(saved, store.reviewPath);
+    assert.equal(loaded.tasks.length, 3);
+    assert.equal(loaded.blockTask('c.js:3').text, 'third');
+    loaded.setBlockTask('a.js:1', { text: 'short' });
+    const edited = parseReview(serializeReview(loaded), store.reviewPath);
+    assert.equal(edited.blockTask('a.js:1').text, 'short');
+    assert.equal(edited.blockTask('b.js:2').text, 'second');
+    assert.equal(edited.blockTask('c.js:3').text, 'third');
+  }
+});

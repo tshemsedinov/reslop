@@ -307,3 +307,11 @@ test('close drains late reports before restoring cooked input', async () => {
   assert.equal(stdin.paused, true);
   assert.equal(stdin.listenerCount('data'), 0);
 });
+
+test('Terminal decodes a character that two reads split', () => {
+  const { term } = openTerm();
+  const bytes = Buffer.from('я\u{1f600}!', 'utf8');
+  let text = '';
+  for (const byte of bytes) text += term.decode(Buffer.from([byte]));
+  assert.equal(text, 'я\u{1f600}!');
+});

@@ -4,6 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 
 const agents = require('../../lib/agents/agents.js');
 const { detectAgents, findBin, planPrompt } = agents;
@@ -12,7 +13,8 @@ const { catalogOf, parseModelId, fitEffort } = agents;
 const { modelChange, effortChange, fastChange, modeChange } = agents;
 const { captionFromPlan } = require('../../lib/session/plans.js');
 const { Session } = require('../../lib/session/session.js');
-const { uiSink, tempDir } = require('../helpers.js');
+const helpers = require('../helpers.js');
+const { uiSink, tempDir, waitUntil, removeTree } = helpers;
 const AgentJobs = require('../../lib/session/agent-jobs.js');
 const { AgentJob } = AgentJobs;
 const agentsHelpers = require('../agents-helpers.js');
@@ -549,4 +551,50 @@ test('interactive startup begins loading agent models', async () => {
   await ui.startUi();
 
   assert.equal(calls, 1);
+});
+
+// An agent that starts and never answers, and a reslop that asks it
+const SILENT_AGENT = `
+  require('node:fs').writeFileSync(process.argv[2], \`\${process.pid}\`);
+  setInterval(() => {}, 1000);
+`;
+const ASKING = `
+  const fs = require('node:fs');
+  const [run, agent, pidFile] = process.argv.slice(2);
+  const { probeSession } = require(run);
+  void probeSession({ bin: process.execPath, args: [agent, pidFile] });
+  const isStarted = () =>
+    fs.existsSync(pidFile) && fs.readFileSync(pidFile, 'utf8') !== '';
+  setInterval(() => {
+    if (isStarted()) process.exit(0);
+  }, 20);
+`;
+
+const isAlive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+test('an agent asked for its models ends when reslop exits', async () => {
+  const dir = tempDir('reslop-probe-');
+  const at = (name) => path.join(dir, name);
+  const run = require.resolve('../../lib/agents/run.js');
+  let pid = 0;
+  try {
+    fs.writeFileSync(at('agent.js'), SILENT_AGENT);
+    fs.writeFileSync(at('asking.js'), ASKING);
+    const args = [at('asking.js'), run, at('agent.js'), at('pid')];
+    const options = { cwd: dir, timeout: 20000, windowsHide: true };
+    const asked = spawnSync(process.execPath, args, options);
+    pid = Number(fs.readFileSync(at('pid'), 'utf8'));
+    assert.equal(asked.status, 0);
+    assert.ok(await waitUntil(() => !isAlive(pid)));
+  } finally {
+    if (pid && isAlive(pid)) process.kill(pid, 'SIGKILL');
+    await removeTree(dir);
+  }
 });

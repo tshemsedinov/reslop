@@ -11,7 +11,8 @@ const { restoredIndex, alignLoadedItems } = itemsModule;
 const watch = require('../../lib/dashboard/watch.js');
 const { ignoredRel, isOwnDirEvent, unchangedSince } = watch;
 const { DiskWatcher, DEBOUNCE_MS } = watch;
-const { uiSink, tempDir, wait, waitUntil } = require('../helpers.js');
+const helpers = require('../helpers.js');
+const { uiSink, tempDir, wait, waitUntil, removeTree } = helpers;
 
 const startWatcher = async (options) => {
   await wait(20);
@@ -116,13 +117,90 @@ const npmReloadRepo = (top, gitItem, extras) => ({
   },
 });
 
-test('linux recursive watch is available from Node 19.1', () => {
+test('only Windows and macOS watch a tree with one recursive watch', () => {
   const { canWatchRecursive } = watch;
-  assert.equal(canWatchRecursive('linux', '18.20.0'), false);
-  assert.equal(canWatchRecursive('linux', '19.0.0'), false);
-  assert.equal(canWatchRecursive('linux', '19.1.0'), true);
-  assert.equal(canWatchRecursive('linux', '22.11.0'), true);
-  assert.equal(canWatchRecursive('win32', '18.20.0'), true);
+  assert.equal(canWatchRecursive('win32'), true);
+  assert.equal(canWatchRecursive('darwin'), true);
+  assert.equal(canWatchRecursive('linux'), false);
+});
+
+const pathsWatcher = async (root) => {
+  const seen = new Set();
+  const onPaths = (paths) => {
+    for (const rel of paths) seen.add(rel);
+  };
+  const watcher = await startWatcher({ root, debounceMs: 20, onPaths });
+  await wait(60);
+  const sees = (rel) => waitUntil(() => seen.has(rel));
+  return { watcher, seen, sees };
+};
+
+test('disk watcher outlives a deleted directory', async () => {
+  const root = tempDir('reslop-watch-');
+  for (const name of ['.git', '.log', 'src']) {
+    fs.mkdirSync(path.join(root, name));
+  }
+  const nested = path.join(root, 'src', 'a.js');
+  fs.writeFileSync(nested, 'x\n');
+  const { watcher, seen, sees } = await pathsWatcher(root);
+  try {
+    await removeTree(path.join(root, '.log'));
+    await removeTree(path.join(root, 'src'));
+    await wait(150);
+    assert.equal(watcher.closed, false);
+    fs.writeFileSync(path.join(root, 'b.js'), 'x\n');
+    assert.ok(await sees('b.js'));
+    fs.mkdirSync(path.join(root, 'src'));
+    await wait(150);
+    seen.clear();
+    fs.writeFileSync(nested, 'y\n');
+    assert.ok(await sees('src/a.js'));
+  } finally {
+    watcher.close();
+    await removeTree(root);
+  }
+});
+
+test('disk watcher sees a root file after a save by rename', async () => {
+  const root = tempDir('reslop-watch-');
+  fs.mkdirSync(path.join(root, '.git'));
+  const file = path.join(root, 'package.json');
+  fs.writeFileSync(file, '{}\n');
+  const { watcher, seen, sees } = await pathsWatcher(root);
+  try {
+    for (const text of ['one', 'two', 'three']) {
+      const temp = path.join(root, `${text}.tmp`);
+      fs.writeFileSync(temp, text);
+      fs.renameSync(temp, file);
+      assert.ok(await sees('package.json'), text);
+      await wait(150);
+      seen.clear();
+    }
+  } finally {
+    watcher.close();
+    await removeTree(root);
+  }
+});
+
+test('disk watcher reports a plan in a new plan directory', async () => {
+  const root = tempDir('reslop-watch-');
+  fs.mkdirSync(path.join(root, '.git'));
+  let reviews = 0;
+  const onReview = () => {
+    reviews += 1;
+  };
+  const watcher = await startWatcher({ root, debounceMs: 20, onReview });
+  try {
+    await wait(60);
+    fs.mkdirSync(path.join(root, '.plan'));
+    await wait(250);
+    reviews = 0;
+    fs.writeFileSync(path.join(root, '.plan', '2026-09-23-00.md'), 'x\n');
+    assert.ok(await waitUntil(() => reviews >= 1));
+  } finally {
+    watcher.close();
+    await removeTree(root);
+  }
 });
 
 test('disk watcher watches nested files when recursive is off', async () => {
@@ -212,6 +290,8 @@ test('ignoredRel skips review, modules, and git internals', () => {
   assert.equal(ignoredRel('src\\a.js'), false);
   assert.equal(ignoredRel('.git\\index.lock'), true);
   assert.equal(ignoredRel('a.js.swp'), true);
+  assert.equal(ignoredRel('yarn.lock'), false);
+  assert.equal(ignoredRel('crates/one/Cargo.lock'), false);
 });
 
 test('own directory event is not a file change', () => {

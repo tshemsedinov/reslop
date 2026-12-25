@@ -174,3 +174,8 @@ test('js decorators templates and nested jsx keep styles', () => {
   assert.deepEqual(stylesOf(nested, 'B'), ['className', 'className']);
   assert.equal(stylesOf(nested, 'x')[0], 'plain');
 });
+
+test('csv tokens keep an escaped quote as it is written', () => {
+  const line = '"say ""hi""",b,c';
+  assert.equal(tokensText(tokenize('csv', line)), line);
+});

@@ -6,7 +6,9 @@ const assert = require('node:assert/strict');
 const { LoadCoordinator } = require('../../lib/session/lifecycle.js');
 const { isAbort } = require('../../lib/common/process.js');
 const { Session } = require('../../lib/session/session.js');
-const { uiSink, sampleHunk, tempDir } = require('../helpers.js');
+const helpers = require('../helpers.js');
+const { uiSink, sampleHunk, tempDir, waitUntil } = helpers;
+const { openSession } = require('../session-helpers.js');
 
 const sampleItem = (name) => ({
   origin: 'unstaged',
@@ -397,4 +399,23 @@ test('deferred extras keep an empty branch review open', async () => {
   assert.equal(session.done, false);
   assert.equal(session.busy, '');
   assert.equal(session.pendingExtras, false);
+});
+
+test('a failed reload keeps the session, a failed open ends it', async () => {
+  const { session, repo } = await openSession([sampleItem('a.js')]);
+  session.uiOpen = true;
+  const failWith = (message) => async () => {
+    throw new Error(message);
+  };
+  repo.load = failWith('index busy');
+  session.lifecycle.onReload();
+  assert.ok(await waitUntil(() => session.status === 'index busy'));
+  assert.equal(session.done, false);
+  assert.equal(session.loadError, null);
+  assert.equal(session.items.length, 1);
+  assert.equal(session.busy, '');
+  session.loader.reset();
+  repo.load = failWith('not a git repository');
+  await assert.rejects(session.load(), /not a git repository/);
+  assert.equal(session.done, true);
 });

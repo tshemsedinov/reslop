@@ -405,7 +405,8 @@ test('opening a monorepo package uses that package', async () => {
     session = await loadSession(proc, {}, parseArgv([root]));
     assert.equal(session.pane, 'repos');
     session.workspace.start();
-    const isReady = (row) => row.diffReady && row.npmReady && row.commitsReady;
+    // Not npm: it is a slow process for each row, and nothing here reads it
+    const isReady = (row) => row.diffReady && row.commitsReady;
     const ready = await waitUntil(() => session.workspace.rows.every(isReady));
     assert.equal(ready, true);
     const clientRow = session.workspace.byName.get('client');

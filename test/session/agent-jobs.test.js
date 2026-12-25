@@ -12,6 +12,8 @@ const { emptyChoice, buildLaunch, AGENTS } = agents;
 const { press, click, tempDir, removeTree } = require('../helpers.js');
 const ansi = require('../../lib/term/ansi.js');
 const { stripAnsi, THEME, bg } = ansi;
+const agentJobs = require('../../lib/session/agent-jobs.js');
+const { AgentJob, saveRunFiles, RUN_KEEP } = agentJobs;
 const agentsHelpers = require('../agents-helpers.js');
 const { fakePath, labelRow, STATES, listed, rowOf, specOf } = agentsHelpers;
 const { openUi, openAgents, showAgents, typeInto } = agentsHelpers;
@@ -680,5 +682,35 @@ test('a plan without agent instructions gets them in the prompt', () => {
     assert.equal(told.prompt, planPrompt('specs/plan.md'));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('saving runs keeps the logs another reslop wrote', async () => {
+  const root = tempDir('reslop-runs-');
+  const logs = path.join(root, '.log');
+  const nameOf = (index) => {
+    const number = `${index}`.padStart(2, '0');
+    return `2026-10-10-agent-${number}.json`;
+  };
+  const writeOther = (index) => {
+    fs.writeFileSync(path.join(logs, nameOf(index)), '{}');
+  };
+  const isJson = (name) => name.endsWith('.json');
+  const stored = () => fs.readdirSync(logs).filter(isJson);
+  try {
+    fs.mkdirSync(logs);
+    for (let index = 1; index <= 3; index++) writeOther(index);
+    const startedAt = new Date(2026, 9, 11).getTime();
+    const job = new AgentJob({ id: 1, cliId: 'claude', name: 'x', startedAt });
+    saveRunFiles(root, [job]);
+    assert.equal(stored().length, 4);
+    for (let index = 4; index <= RUN_KEEP; index++) writeOther(index);
+    saveRunFiles(root, [job]);
+    assert.equal(stored().length, RUN_KEEP);
+    assert.ok(!stored().includes(nameOf(1)));
+    assert.ok(stored().includes(nameOf(RUN_KEEP)));
+    assert.ok(stored().includes('2026-10-11-agent-01.json'));
+  } finally {
+    await removeTree(root);
   }
 });

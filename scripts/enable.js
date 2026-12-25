@@ -7,22 +7,10 @@ const { spawnSync } = require('node:child_process');
 
 const { spawnBase } = require('../lib/common/process.js');
 const paths = require('./install-paths.js');
-const { IS_WIN, MARK_BEGIN, MARK_END, home, destDir, dest } = paths;
-const { stripMarkedBlock, removeMarkedBlock } = paths;
+const { IS_WIN, home, destDir, dest } = paths;
+const { installShellPath } = require('./shell-path.js');
 
 const binSrc = path.join(path.resolve(__dirname, '..'), 'bin', 'reslop.js');
-
-const shellBlock = `${MARK_BEGIN}
-export PATH="$HOME/.local/bin:$PATH"
-${MARK_END}
-`;
-
-const upsertShellConfig = (filePath) => {
-  let text = stripMarkedBlock(fs.readFileSync(filePath, 'utf8'));
-  if (text.length && !text.endsWith('\n')) text += '\n';
-  fs.writeFileSync(filePath, `${text}\n${shellBlock}`);
-  console.log(`reslop: updated ${filePath}`);
-};
 
 const installWrapper = (linkError) => {
   try {
@@ -70,19 +58,7 @@ const installBin = () => {
   }
 };
 
-const installShellPath = () => {
-  const bashrcd = path.join(home, '.bashrc.d');
-  const dropIn = path.join(bashrcd, 'reslop.sh');
-  try {
-    if (fs.existsSync(bashrcd) || fs.existsSync(path.join(home, '.bashrc'))) {
-      fs.mkdirSync(bashrcd, { recursive: true });
-      fs.writeFileSync(dropIn, shellBlock, { mode: 0o644 });
-      console.log(`reslop: wrote ${dropIn}`);
-      removeMarkedBlock(path.join(home, '.bashrc'), 'cleaned old block from');
-    }
-  } catch (error) {
-    console.log(`reslop: skip shell drop-in (${error.message})`);
-  }
+const installEnvironment = () => {
   try {
     const envDir = path.join(home, '.config', 'environment.d');
     fs.mkdirSync(envDir, { recursive: true });
@@ -92,18 +68,14 @@ const installShellPath = () => {
   } catch (error) {
     console.log(`reslop: skip environment.d (${error.message})`);
   }
-  for (const rc of [path.join(home, '.zshrc'), path.join(home, '.profile')]) {
-    if (!fs.existsSync(rc)) continue;
-    try {
-      upsertShellConfig(rc);
-    } catch (error) {
-      console.log(`reslop: skip ${rc} (${error.message})`);
-    }
-  }
 };
 
 installBin();
-if (!IS_WIN) installShellPath();
+let sourceFile = '';
+if (!IS_WIN) {
+  installEnvironment();
+  sourceFile = installShellPath(home, process.env.SHELL);
+}
 
 const check = spawnSync(
   dest,
@@ -116,7 +88,7 @@ if (check.error) {
   process.exit(1);
 }
 
-const WIN_STEP = [
+const PATH_STEP = [
   'Ready. Add this directory to PATH if needed:',
   '',
   `  ${destDir}`,
@@ -124,8 +96,8 @@ const WIN_STEP = [
 const SHELL_STEP = [
   'Ready. Apply in this terminal:',
   '',
-  '  source ~/.bashrc.d/reslop.sh',
+  `  . "${sourceFile}"`,
 ];
-const pathStep = IS_WIN ? WIN_STEP : SHELL_STEP;
+const pathStep = sourceFile ? SHELL_STEP : PATH_STEP;
 const ready = ['', ...pathStep, '', 'Then run reslop from any git repository.'];
 console.log([...ready, ''].join('\n'));

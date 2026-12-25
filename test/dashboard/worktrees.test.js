@@ -21,6 +21,7 @@ const { stripAnsi } = require('../../lib/term/ansi.js');
 const helpers = require('../helpers.js');
 const { tempDir, removeTree, seedRepo, gitIn: git } = helpers;
 const { wait, waitUntil, fakeProc, stopSession, click } = helpers;
+const { makeRepo, openRepoSession } = helpers;
 
 const PORCELAIN = [
   'worktree /repo/app',
@@ -819,5 +820,35 @@ test('the output of cli stays the same for a plain folder', async () => {
     assert.match(quiet.stderr.dump(), /interactive terminal required/);
   } finally {
     await removeTree(root);
+  }
+});
+
+test('a removed worktree leaves its list from any screen', async () => {
+  const repo = makeRepo();
+  const other = `${repo.dir}-feature`;
+  let session = null;
+  try {
+    repo.write('a.js', 'ok\n');
+    repo.git(['add', '.']);
+    repo.git(['commit', '-m', 'init']);
+    repo.git(['worktree', 'add', '-b', 'feature', other]);
+    session = await openRepoSession(repo.dir);
+    session.uiOpen = true;
+    await session.gitBranches.open();
+    assert.ok(await waitUntil(() => session.trees.rows.length === 2));
+    session.nav.pane = 'dashboard';
+    repo.git(['worktree', 'remove', '--force', other]);
+    session.status = '';
+    session.trees.notePaths(['a.js']);
+    await session.ops.idle();
+    assert.equal(session.status, '');
+    assert.equal(session.trees.rows.length, 1);
+  } finally {
+    if (session) {
+      stopSession(session);
+      session.trees.stop();
+    }
+    await removeTree(other);
+    repo.cleanup();
   }
 });

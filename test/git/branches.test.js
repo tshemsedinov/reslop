@@ -544,7 +544,8 @@ test('rewordCommit with now resets the author date of HEAD', async () => {
     const head = (await listCommits(repo.dir))[0].sha;
     await git.rewordCommit(repo.dir, head, 'kept', { now: true });
     assert.notEqual(authorYear(repo, 'HEAD'), '2001');
-    await git.rewordCommit(repo.dir, head, 'old');
+    const kept = (await listCommits(repo.dir))[0].sha;
+    await git.rewordCommit(repo.dir, kept, 'old');
     assert.equal(repo.git(['log', '-1', '--format=%s']).trim(), 'old');
   } finally {
     repo.cleanup();
@@ -566,6 +567,85 @@ test('rewordCommit with now resets an older author date only', async () => {
     assert.equal(authorYear(repo, 'HEAD'), '2001');
     assert.notEqual(authorYear(repo, 'HEAD~1'), '2001');
     assert.equal(authorYear(repo, 'HEAD~2'), '2001');
+  } finally {
+    repo.cleanup();
+  }
+});
+
+// base, then main and side commits joined by a merge, then a last commit
+const mergedRepo = () => {
+  const repo = makeRepo();
+  const commit = (name) => {
+    repo.write(`${name}.txt`, `${name}\n`);
+    repo.git(['add', '.']);
+    repo.git(['commit', '-m', name]);
+    return repo.git(['rev-parse', 'HEAD']).trim();
+  };
+  commit('base');
+  const first = commit('first');
+  repo.git(['checkout', '-b', 'side']);
+  commit('side');
+  repo.git(['checkout', 'main']);
+  const middle = commit('middle');
+  repo.git(['merge', '--no-ff', '-m', 'merge side', 'side']);
+  const merge = repo.git(['rev-parse', 'HEAD']).trim();
+  commit('last');
+  const subjects = (rev) => repo.git(['log', '-1', '--format=%s', rev]).trim();
+  const merges = () => repo.git(['log', '--merges', '--format=%s']).trim();
+  return { repo, first, middle, merge, subjects, merges };
+};
+
+test('rewordCommit below a merge changes that commit only', async () => {
+  const { repo, middle, subjects, merges } = mergedRepo();
+  try {
+    await git.rewordCommit(repo.dir, middle, 'MIDDLE');
+    assert.equal(merges(), 'merge side');
+    assert.equal(subjects('HEAD~1^1'), 'MIDDLE');
+    assert.equal(subjects('HEAD~1^2'), 'side');
+    assert.equal(subjects('HEAD'), 'last');
+  } finally {
+    repo.cleanup();
+  }
+});
+
+test('rewordCommit changes the message of a merge itself', async () => {
+  const { repo, merge, subjects, merges } = mergedRepo();
+  try {
+    await git.rewordCommit(repo.dir, merge, 'MERGE');
+    assert.equal(merges(), 'MERGE');
+    assert.equal(subjects('HEAD~1^1'), 'middle');
+    assert.equal(subjects('HEAD~1^2'), 'side');
+  } finally {
+    repo.cleanup();
+  }
+});
+
+test('rewordCommit refuses a commit that is not on the branch', async () => {
+  const { repo, middle, subjects } = mergedRepo();
+  try {
+    await git.rewordCommit(repo.dir, middle, 'MIDDLE');
+    const head = repo.git(['rev-parse', 'HEAD']);
+    await assert.rejects(git.rewordCommit(repo.dir, middle, 'STALE'));
+    assert.equal(repo.git(['rev-parse', 'HEAD']), head);
+    assert.equal(subjects('HEAD~1^1'), 'MIDDLE');
+  } finally {
+    repo.cleanup();
+  }
+});
+
+test('dropCommit and updateCommit keep a later merge', async () => {
+  const { repo, first, middle, subjects, merges } = mergedRepo();
+  try {
+    repo.write('middle.txt', 'updated\n');
+    repo.git(['add', '.']);
+    await git.updateCommit(repo.dir, middle);
+    assert.equal(merges(), 'merge side');
+    assert.equal(repo.git(['show', 'HEAD~1^1:middle.txt']), 'updated\n');
+    await git.dropCommit(repo.dir, first);
+    assert.equal(merges(), 'merge side');
+    assert.equal(subjects('HEAD~1^1'), 'middle');
+    assert.equal(repo.exists('first.txt'), false);
+    assert.equal(repo.exists('side.txt'), true);
   } finally {
     repo.cleanup();
   }

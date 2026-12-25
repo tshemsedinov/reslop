@@ -2,6 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 
 const { load } = require('../../lib/git/git.js');
@@ -75,3 +76,26 @@ for (const linked of [false, true]) {
     }
   });
 }
+
+test('an unreadable untracked file does not stop the load', async (t) => {
+  const repo = makeRepo();
+  try {
+    repo.write('open.txt', 'one\n');
+    repo.write('locked.txt', 'two\n');
+    const { readFile } = fs.promises;
+    t.mock.method(fs.promises, 'readFile', async (file, ...rest) => {
+      if (path.basename(`${file}`) !== 'locked.txt') {
+        return readFile(file, ...rest);
+      }
+      throw Object.assign(new Error('denied'), { code: 'EACCES' });
+    });
+    const { items } = await load(repo.dir, [], { deferExtras: false });
+    const found = items.map((item) => [item.file.newPath, item.file.isBinary]);
+    assert.deepEqual(found, [
+      ['locked.txt', true],
+      ['open.txt', false],
+    ]);
+  } finally {
+    repo.cleanup();
+  }
+});
