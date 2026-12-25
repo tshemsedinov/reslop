@@ -553,8 +553,9 @@ test('interactive startup begins loading agent models', async () => {
   assert.equal(calls, 1);
 });
 
-// An agent that starts and never answers, and a reslop that asks it
+// An agent that never answers nor stops when asked, and a reslop that asks it
 const SILENT_AGENT = `
+  process.on('SIGTERM', () => {});
   require('node:fs').writeFileSync(process.argv[2], \`\${process.pid}\`);
   setInterval(() => {}, 1000);
 `;

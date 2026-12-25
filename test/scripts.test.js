@@ -55,3 +55,20 @@ test('enable names a file that the current shell reads', async (t) => {
     assert.equal(installShellPath(home, '/usr/bin/fish'), '');
   });
 });
+
+test('enable puts the chosen bin directory on PATH', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  await withHome({}, ({ home, read }) => {
+    installShellPath(home, '/bin/zsh', '/opt/my $tools/bin');
+    assert.match(
+      read('.zshrc'),
+      /^export PATH="\/opt\/my \\\$tools\/bin:\$PATH"$/m,
+    );
+    installShellPath(home, '/bin/zsh');
+    assert.match(
+      read('.zshrc'),
+      /^export PATH="\$HOME\/\.local\/bin:\$PATH"$/m,
+    );
+    assert.equal(countMarks(read('.zshrc')), 1);
+  });
+});

@@ -74,8 +74,8 @@ test('the tracker counts passing and failing test lines', () => {
 
 test('command labels use the program base name', () => {
   assert.equal(commandLabel('/usr/bin/node', ['--test']), 'node --test');
-  assert.ok(isRunsRel('.log/.runs/1-2.json'));
-  assert.ok(isRunsRel('.log/.runs'));
+  assert.ok(isRunsRel('.log'));
+  assert.ok(isRunsRel('.log/2026-10-10-node-01.json'));
   assert.ok(isRunsRel('.log/2026-10-10-node-01.log'));
   assert.ok(!isRunsRel('.log/other.md'));
 });
@@ -477,7 +477,7 @@ test('classify sorts watcher paths into refresh groups', () => {
     'lib/a.js',
     '.git/HEAD',
     '.git/objects/ab',
-    '.log/.runs/1-2.json',
+    '.log/2026-10-10-node-01.json',
     'package.json',
   ]);
   assert.deepEqual(found.files, ['lib/a.js', 'package.json']);

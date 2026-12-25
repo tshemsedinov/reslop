@@ -2,7 +2,34 @@
 
 ## [Unreleased][unreleased]
 
-- Start faster with the Node.js compile cache, on Node.js 22 and newer
+- Security
+  - Show escape sequences in reviewed text instead of sending them to the terminal
+  - Prefer a local path to a project address of the same shape, and require a
+    scheme or a `gitlab` host name in GitLab addresses other than issue links
+- Performance
+  - Open and edit large diffs, long files and growing logs without delays
+  - Read a commit with fewer git calls and skip the content of huge new files
+  - Start faster with the Node.js compile cache, on Node.js 22 and newer
+- Review
+  - Fix lost changes, CRLF line endings and unusual file names in diffs
+  - Keep staged content when an unstaged binary is reverted
+  - Hide reverted changes only after git succeeds
+  - Keep the tasks that follow a code fence in a comment
+  - Paint tabs as spaces, also in copied text
+- History
+  - Reword the chosen commit and keep merges when commits are edited
+- Input
+  - Insert pasted text as text, ignore unknown keys and accept emoji
+  - Apply the context menu to the clicked task
+- Agents and npm
+  - Run npm and agents in the opened package and worktree
+  - Keep agent logs of other reslop sessions
+  - End agents when reslop exits, also those that ignore the request
+- Keep the session open when a reload fails
+- Keep watching after directory deletes and atomic saves, and watch lock files
+- Show deeply nested code plain instead of failing
+- Stop reading run records from `.log/.runs/`, they are kept in `.log/`
+- Use `RESLOP_BIN_DIR` in the shell files that `npm run enable` writes
 
 ## [0.3.6][] - 2026-11-14
 
